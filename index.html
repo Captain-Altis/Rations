@@ -58,8 +58,8 @@ details summary::-webkit-details-marker{display:none}
 .filters{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
 .chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:20px;padding:6px 12px;font-size:13px;white-space:nowrap}
 .chip.on{background:var(--acc);border-color:var(--acc);color:#1a1300}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
-.toast.on{opacity:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000e;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
+.toast.on{opacity:1;pointer-events:auto}
 .small{font-size:12px;color:var(--mut)}
 .seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card2);color:var(--mut);border:0;padding:5px 10px;font-size:12px}
@@ -295,6 +295,9 @@ function verToggle(r){if(!r.orig)return"";const o=S.ver[r.id]==="orig";
   return `<div class="seg"><button class="${o?"":"on"}" data-act="ver" data-id="${r.id}" data-v="lite">Tweaked</button><button class="${o?"on":""}" data-act="ver" data-id="${r.id}" data-v="orig">Original</button></div>`}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
+let undoState=null;
+function snap(msg){undoState=JSON.stringify({picks:S.picks,staples:S.staples,ticks:S.ticks,people:S.people});const t=$("#toast");t.innerHTML=esc(msg)+' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font-weight:700;font-size:14px">UNDO</button>';t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove("on");undoState=null},5000)}
+function hideToast(){const t=$("#toast");t.classList.remove("on")}
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1600)}
 
 /* ---------- Shopping maths ---------- */
@@ -352,7 +355,7 @@ function renderWeek(){
     h+=`<div class="card meal row ${n?"sel":""}"><div class="grow"><div class="t">${esc(r.name)}${tagHtml(r)}</div><div class="m">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein per portion</div>${verToggle(r0)}</div>${stepper("pick",r.id,n)}</div>`});
   h+=`<h2>My daily food · days this week</h2>`;
   STAPLES.forEach(s=>{h+=`<div class="card row"><div class="grow"><div class="meal t">${esc(s.name)}</div><div class="m small">${esc(s.desc)}</div></div>${stepper("st",s.id,S.staples[s.id]||0)}</div>`});
-  h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button><button class="btn d" data-act="clearpicks">Clear dinners</button></div>`;
+  h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button></div><div class="btns"><button class="btn d" data-act="clearpicks">Clear dinners</button><button class="btn d" data-act="clearlunch">Clear lunches</button><button class="btn" data-act="reset">Reset to standard</button></div>`;
   $("#app").innerHTML=h;
 }
 function renderShop(){
@@ -448,7 +451,10 @@ document.addEventListener("click",e=>{
     case "ppl-":S.people=Math.max(1,S.people-1);break;
     case "filter":S.filter=id;break;
     case "goshop":S.tab="shop";window.scrollTo(0,0);break;
-    case "clearpicks":if(!confirmish(el,"Tap again to clear"))return;S.picks={};S.ticks={};break;
+    case "clearpicks":snap("Dinners cleared");S.picks={};S.ticks={};break;
+    case "clearlunch":snap("Lunches cleared");STAPLES.filter(x=>x.id.startsWith("lunch")).forEach(x=>S.staples[x.id]=0);S.ticks={};break;
+    case "reset":snap("Reset to standard week");S.picks={};S.ticks={};S.people=2;STAPLES.forEach(x=>S.staples[x.id]=x.def);break;
+    case "undo":if(undoState){Object.assign(S,JSON.parse(undoState));undoState=null;hideToast();}break;
     case "tick":S.ticks[id]=!S.ticks[id];break;
     case "untick":S.ticks={};break;
     case "share":{const t=listText();if(navigator.share)navigator.share({title:"Shopping list",text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast("Copied"),()=>toast("Couldn't copy"));return}
