@@ -87,9 +87,10 @@ details summary::-webkit-details-marker{display:none}
 <div class="upd" id="upd"><span>✨ Update available</span><button class="btn p" data-act="applyupdate">Update</button><button class="btn" data-act="laterupdate">Later</button></div>
 <script>
 "use strict";
-const APP_VERSION="1.5.0"; // bump together with VERSION in sw.js
+const APP_VERSION="1.5.1"; // bump together with VERSION in sw.js
 const CHANGELOG=[
- ["1.5.0","Breakfast & lunch work like dinners (add, copy & tweak, delete); delete any dish (restore in App); 7 breakfasts, 7 lunches, 8 world dinners, mutton pepper fry"],
+ ["1.5.1","Removed smoked salmon breakfast"],
+ ["1.5.0","Breakfast & lunch work like dinners (add, copy & tweak, delete); delete any dish (restore in App); 6 breakfasts, 7 lunches, 8 world dinners, mutton pepper fry"],
  ["1.4.0","Update checker: weekly automatic check, manual \"Check for updates\", update banner"],
  ["1.3.0","Clear dinners works first tap; Clear lunches; Reset to standard; Undo"],
  ["1.2.0","Tweaked / Original toggle; hoisin sausage traybake"],
@@ -296,7 +297,6 @@ Object.assign(CAT,{
  berries:["Frozen mixed berries","Frozen","g",500,"bag"],
  bread:["Wholemeal bread","Bakery","slice",20,"loaf"],
  milk:["Semi-skimmed milk","Dairy & eggs","ml",2272,"4 pints"],
- smokedsalmon:["Smoked salmon","Meat & fish","g",100,"pack"],
  prawns:["Cooked king prawns","Meat & fish","g",150,"pack"],
  bakedbeans:["Reduced-sugar baked beans","Cupboard","tin"],
  chorizo:["Chorizo","Meat & fish","g",200,"pack"],
@@ -343,10 +343,7 @@ BUILTIN.push(
   method:["Soften sliced mushrooms and pepper in 1 tsp oil, add spinach.","Pour in 3 beaten eggs, cook until nearly set, crumble over 20g feta, fold and serve."]},
  {id:"b_shakshuka",meal:"breakfast",name:"Shakshuka for one",tags:["World"],kcal:420,protein:21,serves:1,
   ing:[["eggs",2],["choptom",0.5],["pepper",0.5],["onion",0.5],["garlic",1],["pitta",1],["cumin",1],["paprika",1],["oliveoil",1]],
-  method:["Soften diced onion, pepper and garlic in 1 tsp oil; add cumin and paprika.","Add half a tin of chopped tomatoes and simmer 5 minutes.","Make 2 wells, crack in the eggs, cover and cook 5–6 minutes. Serve with a warm pitta."]},
- {id:"b_salmon",meal:"breakfast",name:"Smoked salmon & eggs on toast",tags:[],kcal:330,protein:28,serves:1,
-  ing:[["eggs",2],["smokedsalmon",50],["bread",1],["lemon",0.25]],
-  method:["Scramble or poach 2 eggs.","Serve on 1 slice of wholemeal toast with 50g smoked salmon, a squeeze of lemon and black pepper."]}
+  method:["Soften diced onion, pepper and garlic in 1 tsp oil; add cumin and paprika.","Add half a tin of chopped tomatoes and simmer 5 minutes.","Make 2 wells, crack in the eggs, cover and cook 5–6 minutes. Serve with a warm pitta."]}
 );
 
 /* ---------- Lunches (serve 1) ---------- */
