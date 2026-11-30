@@ -61,6 +61,10 @@ details summary::-webkit-details-marker{display:none}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000e;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9;white-space:nowrap}
 .toast.on{opacity:1;pointer-events:auto}
 .small{font-size:12px;color:var(--mut)}
+.upd{position:fixed;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--card2);border:1px solid var(--acc);border-radius:12px;padding:10px 12px;display:none;align-items:center;gap:8px;z-index:8;box-shadow:0 6px 20px #0008}
+.upd span{flex:1;font-weight:600}
+.upd.on{display:flex}
+.upd .btn{padding:7px 12px;font-size:14px}
 .seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card2);color:var(--mut);border:0;padding:5px 10px;font-size:12px}
 .seg button.on{background:var(--acc);color:#1a1300;font-weight:700}
@@ -75,8 +79,16 @@ details summary::-webkit-details-marker{display:none}
   <button data-tab="recipes"><b>📖</b>Recipes</button>
 </nav>
 <div class="toast" id="toast"></div>
+<div class="upd" id="upd"><span>✨ Update available</span><button class="btn p" data-act="applyupdate">Update</button><button class="btn" data-act="laterupdate">Later</button></div>
 <script>
 "use strict";
+const APP_VERSION="1.4.0"; // bump together with VERSION in sw.js
+const CHANGELOG=[
+ ["1.4.0","Update checker: weekly automatic check, manual \"Check for updates\", update banner"],
+ ["1.3.0","Clear dinners works first tap; Clear lunches; Reset to standard; Undo"],
+ ["1.2.0","Tweaked / Original toggle; hoisin sausage traybake"],
+ ["1.1.0","9 Gousto dinners + Gousto filter"],
+ ["1.0.0","First version: 11 dinners, daily food, shopping list"]];
 /* ---------- Ingredient catalogue ----------
    key: [name, aisle, unit, packSize, packLabel]  (pack optional) */
 const AISLES=["Fruit & veg","Meat & fish","Dairy & eggs","Bakery","Cupboard","Frozen","Drinks","Check you have"];
@@ -388,6 +400,9 @@ function renderRecipes(){
     ${r.method&&r.method.length?`<ol>${r.method.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>`:""}
     ${r.custom?`<div class="btns"><button class="btn" data-act="edit" data-id="${r.id}">Edit</button><button class="btn d" data-act="del" data-id="${r.id}">Delete</button></div>`:`<div class="btns"><button class="btn" data-act="copy" data-id="${r.id}">Copy &amp; tweak</button></div>`}</details>`});
   h+=`<h2>Backup</h2><div class="card"><div class="small">Your own dishes live only on this phone. Back them up now and then.</div><div class="btns"><button class="btn" data-act="export">Export backup</button><label class="btn" style="margin:0;color:var(--txt)">Import backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>`;
+  h+=`<h2>App</h2><div class="card"><div class="row"><div class="grow"><div style="font-weight:600">Rations v${APP_VERSION}</div><div class="small">${S.lastUpdateCheck?"Last checked "+new Date(S.lastUpdateCheck).toLocaleDateString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not checked yet"} · checks automatically once a week</div></div></div>
+  <div class="btns"><button class="btn" data-act="checkupdate">Check for updates</button></div>
+  <details><summary class="small" style="color:var(--acc)">What's new</summary><div class="small" style="margin-top:6px">${CHANGELOG.map(([v,t])=>`<div style="margin-bottom:4px"><b>v${v}</b> – ${esc(t)}</div>`).join("")}</div></details></div>`;
   $("#app").innerHTML=h;
   $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);S.custom=d.custom||[];S.customCat=d.customCat||{};render();toast("Backup restored")}catch(_){toast("That file didn't work")}})};
 }
@@ -454,6 +469,9 @@ document.addEventListener("click",e=>{
     case "clearpicks":snap("Dinners cleared");S.picks={};S.ticks={};break;
     case "clearlunch":snap("Lunches cleared");STAPLES.filter(x=>x.id.startsWith("lunch")).forEach(x=>S.staples[x.id]=0);S.ticks={};break;
     case "reset":snap("Reset to standard week");S.picks={};S.ticks={};S.people=2;STAPLES.forEach(x=>S.staples[x.id]=x.def);break;
+    case "checkupdate":checkForUpdate(true);return;
+    case "applyupdate":applyUpdate();return;
+    case "laterupdate":$("#upd").classList.remove("on");return;
     case "undo":if(undoState){Object.assign(S,JSON.parse(undoState));undoState=null;hideToast();}break;
     case "tick":S.ticks[id]=!S.ticks[id];break;
     case "untick":S.ticks={};break;
@@ -476,7 +494,35 @@ function confirmish(el,msg){if(el.dataset.armed){return true}el.dataset.armed=1;
 
 if(S.tab==="edit")S.tab="recipes";
 render();
-if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* ---------- Updates ---------- */
+let swReg=null, reloading=false;
+const WEEK=7*24*3600*1000;
+function showUpdate(){$("#upd").classList.add("on")}
+function watchReg(reg){
+  if(reg.waiting && navigator.serviceWorker.controller) showUpdate();
+  reg.addEventListener("updatefound",()=>{const w=reg.installing; if(!w)return;
+    w.addEventListener("statechange",()=>{if(w.state==="installed" && navigator.serviceWorker.controller) showUpdate()})});
+}
+function checkForUpdate(manual){
+  if(!swReg){if(manual)toast("Updates work once installed from the website");return}
+  if(!navigator.onLine){if(manual)toast("You're offline");return}
+  if(manual)toast("Checking…");
+  swReg.update().then(()=>{
+    S.lastUpdateCheck=Date.now();save();if(S.tab==="recipes")render();
+    if(!manual)return;
+    setTimeout(()=>{if(swReg.installing||swReg.waiting)toast("Update found");else toast("You're up to date (v"+APP_VERSION+")")},1500);
+  }).catch(()=>{if(manual)toast("Couldn't check – try again later")});
+}
+function applyUpdate(){
+  const w=swReg&&swReg.waiting; if(!w){location.reload();return}
+  w.postMessage({type:"SKIP_WAITING"});
+}
+if("serviceWorker" in navigator && location.protocol==="https:"){
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloading)return;reloading=true;location.reload()});
+  navigator.serviceWorker.register("sw.js").then(reg=>{swReg=reg;watchReg(reg);
+    if(!S.lastUpdateCheck||Date.now()-S.lastUpdateCheck>WEEK) checkForUpdate(false);
+  }).catch(()=>{});
+}
 </script>
 </body>
 </html>
