@@ -68,6 +68,11 @@ details summary::-webkit-details-marker{display:none}
 .seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card2);color:var(--mut);border:0;padding:5px 10px;font-size:12px}
 .seg button.on{background:var(--acc);color:#1a1300;font-weight:700}
+.mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.mtabs button{background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:8px 2px;font-size:18px;line-height:1.1}
+.mtabs button span{display:block;font-size:12px;margin-top:3px}
+.mtabs button b{color:var(--acc)}
+.mtabs button.on{border-color:var(--acc);color:var(--txt);background:var(--card2)}
 </style>
 </head>
 <body>
@@ -82,8 +87,9 @@ details summary::-webkit-details-marker{display:none}
 <div class="upd" id="upd"><span>✨ Update available</span><button class="btn p" data-act="applyupdate">Update</button><button class="btn" data-act="laterupdate">Later</button></div>
 <script>
 "use strict";
-const APP_VERSION="1.4.0"; // bump together with VERSION in sw.js
+const APP_VERSION="1.5.0"; // bump together with VERSION in sw.js
 const CHANGELOG=[
+ ["1.5.0","Breakfast & lunch work like dinners (add, copy & tweak, delete); delete any dish (restore in App); 7 breakfasts, 7 lunches, 8 world dinners, mutton pepper fry"],
  ["1.4.0","Update checker: weekly automatic check, manual \"Check for updates\", update banner"],
  ["1.3.0","Clear dinners works first tap; Clear lunches; Reset to standard; Undo"],
  ["1.2.0","Tweaked / Original toggle; hoisin sausage traybake"],
@@ -283,53 +289,180 @@ const BUILTIN=[
   method:["Chunk potatoes, pepper and red onion; toss with 1 tsp oil and roast at 200°C for 15 min.","Add the chicken sausages; roast another 20 min.","Toss in hoisin (about half what the card uses), garlic and just a few drops of sesame oil; roast 5 more min.","Skip the mayo: a small drizzle of sriracha, sesame seeds and spring onion."]}
 ];
 
-/* ---------- Daily staples (for 1 person, per day) ---------- */
-const STAPLES=[
- {id:"breakfast",name:"Breakfast smoothie + 2 eggs",desc:"2 bananas, 1 wheat biscuit, creatine · 2 boiled eggs",ing:[["bananas",2],["wheatbiscuit",1],["eggs",2],["creatine",1]],def:7},
- {id:"lunchtuna",name:"Lunch – tuna",desc:"½ Ben's pouch, tuna, broccoli, cherry tomatoes",ing:[["tuna",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],def:4},
- {id:"lunchchicken",name:"Lunch – chicken",desc:"½ Ben's pouch, cooked chicken, broccoli, cherry tomatoes",ing:[["cookedchicken",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],def:3},
- {id:"snack",name:"Greek yoghurt snack",desc:"150g 0% Greek yoghurt",ing:[["yoghurt",150]],def:0},
- {id:"volvic",name:"Volvic bottle",desc:"1 × 1.5L a day",ing:[["volvic",1]],def:7}
-];
+
+/* ---------- Extra catalogue items ---------- */
+Object.assign(CAT,{
+ oats:["Porridge oats","Cupboard","g",1000,"1kg bag"],
+ berries:["Frozen mixed berries","Frozen","g",500,"bag"],
+ bread:["Wholemeal bread","Bakery","slice",20,"loaf"],
+ milk:["Semi-skimmed milk","Dairy & eggs","ml",2272,"4 pints"],
+ smokedsalmon:["Smoked salmon","Meat & fish","g",100,"pack"],
+ prawns:["Cooked king prawns","Meat & fish","g",150,"pack"],
+ bakedbeans:["Reduced-sugar baked beans","Cupboard","tin"],
+ chorizo:["Chorizo","Meat & fish","g",200,"pack"],
+ chickpeas:["Chickpeas","Cupboard","tin"],
+ couscous:["Couscous","Cupboard","g",500,"bag"],
+ butterbeans:["Butter beans","Cupboard","tin"],
+ sweetcorn:["Sweetcorn (small tin)","Cupboard","tin"],
+ lime:["Limes","Fruit & veg","lime"],
+ lambleg:["Lamb leg steaks (boneless)","Meat & fish","g"],
+ curryleaves:["Fresh curry leaves","Fruit & veg","pack"],
+ paratha:["Frozen south-Indian parathas","Frozen","paratha",5,"pack"],
+ honey:["Honey","Check you have","",0,"",1],
+ tikkapaste:["Tikka masala curry paste","Check you have","",0,"",1],
+ gochujang:["Gochujang (or sriracha)","Check you have","",0,"",1],
+ oyster:["Oyster sauce","Check you have","",0,"",1],
+ rasel:["Ras el hanout","Check you have","",0,"",1],
+ turmeric:["Ground turmeric","Check you have","",0,"",1],
+ mustardseeds:["Mustard seeds","Check you have","",0,"",1],
+ wholespices:["Whole spices: dried red chillies, cinnamon stick, coriander seeds, black peppercorns, fennel seeds, clove","Check you have","",0,"",1],
+ longpepper:["Long pepper powder (or extra black pepper)","Check you have","",0,"",1],
+ vegoil:["Vegetable oil","Check you have","",0,"",1]
+});
+BUILTIN.forEach(r=>{if(!r.meal)r.meal="dinner"});
+
+const MEALS=[["breakfast","Breakfast","🍳"],["lunch","Lunch","🥪"],["dinner","Dinner","🍽️"],["extras","Snacks & drinks","🥤"]];
+const MEALNAME=Object.fromEntries(MEALS.map(m=>[m[0],m[1]]));
+
+/* ---------- Breakfasts (serve 1) ---------- */
+BUILTIN.push(
+ {id:"b_smoothie",meal:"breakfast",name:"Banana smoothie + 2 boiled eggs",tags:[],kcal:425,protein:18,serves:1,
+  ing:[["bananas",2],["wheatbiscuit",1],["creatine",1],["eggs",2]],
+  method:["Soak 1 wheat biscuit in water or milk for a minute, blend with 2 bananas, 5g creatine and water to thin.","Boil 2 eggs for 8–9 minutes on the side."]},
+ {id:"b_yoghurt",meal:"breakfast",name:"Greek yoghurt, berries & oats",tags:[],kcal:280,protein:24,serves:1,
+  ing:[["yoghurt",200],["berries",80],["oats",30],["honey",1]],
+  method:["Defrost the berries overnight in the fridge (or use them straight from frozen).","Top 200g 0% Greek yoghurt with the berries, 30g oats and a small drizzle of honey."]},
+ {id:"b_scrambled",meal:"breakfast",name:"Scrambled eggs, spinach & toast",tags:[],kcal:380,protein:24,serves:1,
+  ing:[["eggs",3],["bread",1],["spinach",40],["cherrytom",0.25],["coconutoil",1]],
+  method:["Wilt a handful of spinach in a non-stick pan with 1 tsp oil.","Add 3 beaten eggs and stir gently over a low heat until just set.","Serve on 1 slice of wholemeal toast with halved cherry tomatoes."]},
+ {id:"b_porridge",meal:"breakfast",name:"Protein porridge with berries",tags:[],kcal:365,protein:24,serves:1,
+  ing:[["oats",40],["milk",250],["yoghurt",100],["berries",80]],
+  method:["Simmer 40g oats in 250ml milk for 4–5 minutes, stirring.","Take off the heat and stir in 100g Greek yoghurt; top with berries."]},
+ {id:"b_omelette",meal:"breakfast",name:"Veggie & feta omelette",tags:[],kcal:330,protein:24,serves:1,
+  ing:[["eggs",3],["mushrooms",50],["pepper",0.5],["spinach",30],["feta",20],["coconutoil",1]],
+  method:["Soften sliced mushrooms and pepper in 1 tsp oil, add spinach.","Pour in 3 beaten eggs, cook until nearly set, crumble over 20g feta, fold and serve."]},
+ {id:"b_shakshuka",meal:"breakfast",name:"Shakshuka for one",tags:["World"],kcal:420,protein:21,serves:1,
+  ing:[["eggs",2],["choptom",0.5],["pepper",0.5],["onion",0.5],["garlic",1],["pitta",1],["cumin",1],["paprika",1],["oliveoil",1]],
+  method:["Soften diced onion, pepper and garlic in 1 tsp oil; add cumin and paprika.","Add half a tin of chopped tomatoes and simmer 5 minutes.","Make 2 wells, crack in the eggs, cover and cook 5–6 minutes. Serve with a warm pitta."]},
+ {id:"b_salmon",meal:"breakfast",name:"Smoked salmon & eggs on toast",tags:[],kcal:330,protein:28,serves:1,
+  ing:[["eggs",2],["smokedsalmon",50],["bread",1],["lemon",0.25]],
+  method:["Scramble or poach 2 eggs.","Serve on 1 slice of wholemeal toast with 50g smoked salmon, a squeeze of lemon and black pepper."]}
+);
+
+/* ---------- Lunches (serve 1) ---------- */
+BUILTIN.push(
+ {id:"l_tuna",meal:"lunch",name:"Tuna, rice, broccoli & tomatoes",tags:[],kcal:345,protein:35,serves:1,
+  ing:[["tuna",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],
+  method:["Heat half a Ben's pouch in a pan with 1 tbsp water, lid on, 3 minutes.","Steam or boil broccoli florets 4 minutes (or add to the rice pan with a splash more water).","Top with a drained tin of tuna and halved cherry tomatoes."]},
+ {id:"l_chicken",meal:"lunch",name:"Chicken, rice, broccoli & tomatoes",tags:[],kcal:375,protein:38,serves:1,
+  ing:[["cookedchicken",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],
+  method:["Heat half a Ben's pouch in a pan with 1 tbsp water, lid on, 3 minutes.","Cook broccoli alongside; top with cooked chicken pieces and cherry tomatoes."]},
+ {id:"l_pitta",meal:"lunch",name:"Greek chicken pitta with tzatziki",tags:["Greek"],kcal:350,protein:42,serves:1,
+  ing:[["cookedchicken",1],["pitta",1],["yoghurt",50],["cucumber",0.25],["salad",0.25],["cherrytom",0.25],["mint",0.25]],
+  method:["Quick tzatziki: 50g Greek yoghurt, grated cucumber, mint and a pinch of salt.","Warm a pitta in a dry pan, stuff with salad, tomatoes, chicken and tzatziki."]},
+ {id:"l_nicoise",meal:"lunch",name:"Tuna Niçoise salad",tags:["World"],kcal:460,protein:42,serves:1,
+  ing:[["tuna",1],["eggs",2],["newpot",150],["greenbeans",0.25],["cherrytom",0.25],["olives",0.1],["lemon",0.25],["oliveoil",1]],
+  method:["Boil 150g new potatoes 15 minutes; add green beans and 2 eggs for the last 8 minutes.","Cool slightly, then toss with tuna, tomatoes, a few olives, lemon juice and 1 tsp olive oil."]},
+ {id:"l_prawnnoodle",meal:"lunch",name:"Prawn & veg noodle stir-fry",tags:["World"],kcal:380,protein:30,serves:1,
+  ing:[["prawns",150],["noodles",1],["stirfryveg",0.5],["garlic",1],["soy",1],["coconutoil",1]],
+  method:["Cook 1 noodle nest, drain.","Stir-fry half a pack of veg with garlic in 1 tsp oil for 3 minutes.","Add prawns, noodles and soy sauce; toss until hot."]},
+ {id:"l_wrap",meal:"lunch",name:"Chicken, cheese & salsa wrap",tags:[],kcal:430,protein:45,serves:1,
+  ing:[["cookedchicken",1],["wraps",1],["cheddar",30],["salsa",0.25],["salad",0.25]],
+  method:["Fill a wholemeal wrap with chicken, salad, 30g grated light cheddar and a spoon of salsa.","Toast it in a dry pan for a minute each side if you like it warm."]},
+ {id:"l_eggsbeans",meal:"lunch",name:"Eggs & beans on toast",tags:[],kcal:390,protein:26,serves:1,
+  ing:[["eggs",2],["bakedbeans",0.5],["bread",1]],
+  method:["Heat half a tin of reduced-sugar beans.","Poach or scramble 2 eggs; serve on 1 slice of wholemeal toast with the beans."]}
+);
+
+/* ---------- Snacks & drinks (serve 1) ---------- */
+BUILTIN.push(
+ {id:"x_volvic",meal:"extras",name:"Volvic Touch of Fruit (1.5L)",tags:[],kcal:6,protein:0,serves:1,ing:[["volvic",1]],method:["Aim for 2–2.5L of fluid a day in total."]},
+ {id:"x_yoghurt",meal:"extras",name:"Greek yoghurt snack (150g)",tags:[],kcal:85,protein:15,serves:1,ing:[["yoghurt",150]],method:["150g 0% Greek yoghurt, plain or with a few berries."]}
+);
+
+/* ---------- World dinners (serve 2) ---------- */
+BUILTIN.push(
+ {id:"d_tikka",meal:"dinner",name:"Chicken tikka masala (lighter)",tags:["World"],kcal:600,protein:55,serves:2,
+  ing:[["chicken",400],["onion",1],["garlic",3],["ginger",1],["tikkapaste",1],["choptom",1],["yoghurt",100],["spinach",100],["bagrice",1],["coconutoil",1]],
+  method:["Start the boil-in-the-bag rice.","Soften onion, garlic and ginger in 1 tsp oil; add 2 tbsp tikka paste and diced chicken, cook 5 minutes.","Add chopped tomatoes and simmer 15 minutes. Stir in spinach to wilt.","Off the heat, stir in Greek yoghurt instead of cream (don't boil it or it splits)."]},
+ {id:"d_bulgogi",meal:"dinner",name:"Korean beef bulgogi rice bowls",tags:["World"],kcal:600,protein:55,serves:2,
+  ing:[["beefmince",500],["garlic",3],["ginger",1],["soy",1],["honey",1],["gochujang",1],["carrots",2],["cucumber",1],["springonion",1],["bagrice",1],["sesameseeds",1]],
+  method:["Start the rice. Mix 2 tbsp soy, 1 tsp honey, 1 tbsp gochujang, grated garlic and ginger.","Brown the mince hard in a hot pan, pour off any fat, add the sauce and cook 2–3 minutes until sticky.","Serve on rice with grated carrot, sliced cucumber, spring onion and sesame seeds."]},
+ {id:"d_spanish",meal:"dinner",name:"Spanish chicken & chorizo traybake",tags:["World"],kcal:535,protein:55,serves:2,
+  ing:[["chicken",400],["chorizo",50],["pepper",2],["redonion",1],["newpot",400],["garlic",2],["paprika",1],["oliveoil",1]],
+  method:["Halve potatoes, chunk peppers and onion; toss with 2 tsp olive oil, smoked paprika and garlic; roast at 200°C for 20 minutes.","Add chicken chunks and sliced chorizo; roast another 20 minutes."]},
+ {id:"d_tagine",meal:"dinner",name:"Moroccan turkey meatball tagine & couscous",tags:["World"],kcal:605,protein:60,serves:2,
+  ing:[["turkeymince",500],["chickpeas",0.5],["choptom",1],["onion",1],["garlic",2],["rasel",1],["couscous",100],["spinach",100],["stock",1],["oliveoil",1]],
+  method:["Mix turkey mince with 1 tsp ras el hanout and seasoning; roll into meatballs and brown in 1 tsp oil.","Add onion and garlic, then tomatoes, half a tin of chickpeas, 1 tsp more ras el hanout and a splash of stock; simmer 20 minutes. Stir in spinach.","Pour boiling stock over 100g couscous, cover 5 minutes, fluff with a fork."]},
+ {id:"d_krapow",meal:"dinner",name:"Thai basil chicken (pad krapow)",tags:["World"],kcal:565,protein:55,serves:2,
+  ing:[["chickenmince",500],["garlic",4],["redchilli",2],["greenbeans",1],["soy",1],["oyster",1],["fishsauce",1],["basil",1],["bagrice",1],["coconutoil",1]],
+  method:["Start the rice.","Fry crushed garlic and chilli in 1 tsp oil for 30 seconds, add chicken mince and cook on high until browned.","Add chopped green beans, 1 tbsp each of soy and oyster sauce and a dash of fish sauce; cook 3 minutes.","Stir through a big handful of basil and serve on rice. (A fried egg on top adds ~90 kcal and 6g protein.)"]},
+ {id:"d_burrito",meal:"dinner",name:"Mexican chicken burrito bowls",tags:["World"],kcal:620,protein:55,serves:2,
+  ing:[["chicken",400],["bagrice",1],["blackbeans",0.5],["sweetcorn",0.5],["salsa",0.5],["salad",1],["yoghurt",100],["lime",1],["fajita",1],["coconutoil",1]],
+  method:["Start the rice; stir lime zest and juice through it when cooked.","Toss chicken strips in fajita seasoning and fry in 1 tsp oil for 7–8 minutes.","Warm black beans and sweetcorn.","Build bowls: rice, beans and corn, chicken, salad, salsa and a dollop of Greek yoghurt."]},
+ {id:"d_codbeans",meal:"dinner",name:"Italian cod with tomato & butter beans",tags:["World"],kcal:435,protein:36,serves:2,
+  ing:[["fish",2],["butterbeans",1],["choptom",1],["garlic",3],["olives",0.25],["spinach",100],["newpot",300],["lemon",1],["oregano",1],["oliveoil",1]],
+  method:["Boil new potatoes 15 minutes.","Soften garlic in 2 tsp olive oil, add tomatoes, drained butter beans, olives and oregano; simmer 10 minutes. Stir in spinach.","Nestle the cod in the sauce, cover and simmer 8–10 minutes until it flakes. Finish with lemon. A lighter night."]},
+ {id:"d_teriyaki",meal:"dinner",name:"Chicken teriyaki, rice & greens",tags:["World"],kcal:530,protein:55,serves:2,
+  ing:[["chicken",400],["soy",1],["honey",1],["ginger",1],["garlic",2],["bagrice",1],["broccoli",1],["springonion",1],["sesameseeds",1],["coconutoil",1]],
+  method:["Start the rice. Mix 3 tbsp soy, 1 tbsp honey, grated ginger and garlic with 3 tbsp water.","Brown chicken pieces in 1 tsp oil for 6–7 minutes, pour in the sauce and bubble until sticky.","Serve with rice and steamed broccoli; top with spring onion and sesame seeds."]},
+ {id:"d_pepperfry",meal:"dinner",name:"Kerala lamb pepper fry with raita (tweaked)",tags:["World"],kcal:540,protein:50,serves:2,
+  orig:{name:"Mutton pepper fry with parathas (book)",kcal:730,protein:27,serves:4,
+   ing:[["lambleg",500],["ginger",2],["garlic",8],["redonion",2],["choptom",0.5],["coriander",1],["curryleaves",1],["paratha",4],["vegoil",1],["wholespices",1],["mustardseeds",1],["turmeric",1],["chillipowder",1],["longpepper",1],["saltpep",1]],
+   method:["Serves 4 as written; Rations halves it for 2 people. See the cookbook for the full method.","Marinate the meat in ginger, garlic, turmeric, oil and salt for 2 hours.","Toast and grind the whole spices; fry mustard seeds, curry leaves and chillies in the oil, then brown the onions slowly.","Add the pastes, ground spices and black pepper, then the tomatoes; add the meat with a little water and simmer about 2 hours until tender. Serve with parathas."]},
+  ing:[["lambleg",400],["ginger",2],["garlic",7],["redonion",2],["choptom",0.5],["coriander",1],["curryleaves",1],["yoghurt",150],["cucumber",0.5],["mint",0.5],["coconutoil",1],["wholespices",1],["mustardseeds",1],["turmeric",1],["chillipowder",1],["longpepper",1],["saltpep",1]],
+  method:["Trim visible fat from the lamb, cut into 4cm pieces and marinate in grated ginger and garlic, turmeric, salt and 1 tsp coconut oil (2 hours if you can).","Toast the whole spices in a dry pan until fragrant, cool and grind. Use about 15g; jar the rest.","Fry mustard seeds, curry leaves and a couple of dried chillies in 1 tbsp coconut oil (instead of 60ml), then cook the red onions slowly until dark brown, adding a splash of water if they stick.","Add the rest of the ginger and garlic, chilli powder, turmeric, the ground masala and plenty of black pepper; cook to a paste, then add the tomatoes and cook down.","Add the lamb and 150–200ml water; simmer gently about 2 hours until tender.","Serve with cucumber-mint raita (Greek yoghurt) and a big salad instead of parathas. A small portion of rice adds about 180 kcal."]}
+);
+
+const DEFAULT_PICKS={b_smoothie:7,l_tuna:4,l_chicken:3,x_volvic:7};
+const DEFAULT_PEOPLE={breakfast:1,lunch:1,dinner:2,extras:1};
 
 /* ---------- State ---------- */
 const KEY="rations-v1";
-let S;
+let S, fresh=false;
 try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
-S=Object.assign({people:2,picks:{},ver:{},staples:{},ticks:{},custom:[],customCat:{},tab:"week",filter:"All"},S||{});
-STAPLES.forEach(s=>{if(S.staples[s.id]==null)S.staples[s.id]=s.def});
+if(!S){S={};fresh=true}
+S=Object.assign({people:{},picks:{},ver:{},ticks:{},custom:[],customCat:{},hidden:{},tab:"week",sec:"dinner",rsec:"dinner",filter:"All"},S);
+// migrate older versions
+if(typeof S.people==="number") S.people={dinner:S.people};
+S.people=Object.assign({},DEFAULT_PEOPLE,S.people);
+if(S.staples){const map={breakfast:"b_smoothie",lunchtuna:"l_tuna",lunchchicken:"l_chicken",snack:"x_yoghurt",volvic:"x_volvic"};
+  for(const k in S.staples){if(S.staples[k]&&map[k])S.picks[map[k]]=S.staples[k]} delete S.staples}
+if(fresh) S.picks=Object.assign({},DEFAULT_PICKS);
+S.custom.forEach(r=>{if(!r.meal)r.meal="dinner"});
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const cat=k=>CAT[k]||S.customCat[k]||[k,"Cupboard",""];
-const recipes=()=>BUILTIN.concat(S.custom);
-const byId=id=>recipes().find(r=>r.id===id);
+const recipes=()=>BUILTIN.filter(r=>!S.hidden[r.id]).concat(S.custom);
+const byId=id=>BUILTIN.concat(S.custom).find(r=>r.id===id);
 const V=r=>r&&r.orig&&S.ver[r.id]==="orig"?Object.assign({},r,r.orig):r;
-function verToggle(r){if(!r.orig)return"";const o=S.ver[r.id]==="orig";
-  return `<div class="seg"><button class="${o?"":"on"}" data-act="ver" data-id="${r.id}" data-v="lite">Tweaked</button><button class="${o?"on":""}" data-act="ver" data-id="${r.id}" data-v="orig">Original</button></div>`}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1800)}
 let undoState=null;
-function snap(msg){undoState=JSON.stringify({picks:S.picks,staples:S.staples,ticks:S.ticks,people:S.people});const t=$("#toast");t.innerHTML=esc(msg)+' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font-weight:700;font-size:14px">UNDO</button>';t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove("on");undoState=null},5000)}
-function hideToast(){const t=$("#toast");t.classList.remove("on")}
-function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1600)}
+function snap(msg){undoState=JSON.stringify({picks:S.picks,ticks:S.ticks,people:S.people,hidden:S.hidden,custom:S.custom});const t=$("#toast");t.innerHTML=esc(msg)+' <button data-act="undo" style="margin-left:8px;background:none;border:0;color:var(--acc);font-weight:700;font-size:14px">UNDO</button>';t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>{t.classList.remove("on");undoState=null},5000)}
+function verToggle(r){if(!r.orig)return"";const o=S.ver[r.id]==="orig";
+  return `<div class="seg"><button class="${o?"":"on"}" data-act="ver" data-id="${r.id}" data-v="lite">Tweaked</button><button class="${o?"on":""}" data-act="ver" data-id="${r.id}" data-v="orig">Original</button></div>`}
+const countMeal=m=>Object.entries(S.picks).reduce((a,[id,n])=>{const r=byId(id);return a+(r&&r.meal===m&&!S.hidden[id]?n:0)},0);
 
 /* ---------- Shopping maths ---------- */
 function buildList(){
   const tot={};
   const add=(k,q,src)=>{const o=tot[k]||(tot[k]={q:0,src:new Set()});o.q+=q;o.src.add(src)};
   for(const [id,n] of Object.entries(S.picks)){
+    if(S.hidden[id]) continue;
     const r=V(byId(id)); if(!r||!n) continue;
-    const f=n*S.people/(r.serves||2);
+    const f=n*(S.people[r.meal]||1)/(r.serves||1);
     r.ing.forEach(([k,q])=>add(k,q*f,r.name));
   }
-  STAPLES.forEach(s=>{const d=S.staples[s.id]||0; if(d) s.ing.forEach(([k,q])=>add(k,q*d,s.name))});
   return tot;
 }
 function fmtQty(k,q){
   const [,,u,pack,plabel,pantry]=cat(k);
   if(pantry) return {main:"",sub:""};
   const r=x=>Math.round(x*10)/10;
-  if(u==="g"){
-    const main=q>=1000?r(q/1000)+"kg":Math.round(q)+"g";
+  if(u==="g"||u==="ml"){
+    const big=u==="g"?"kg":"L";
+    const main=q>=1000?r(q/1000)+big:Math.round(q)+u;
     return {main,sub:pack?`${Math.ceil(q/pack-0.01)} × ${plabel}`:""};
   }
   const n=Math.ceil(q-0.01);
@@ -340,10 +473,9 @@ function fmtQty(k,q){
 
 /* ---------- Render ---------- */
 function header(){
-  const meals=Object.values(S.picks).reduce((a,b)=>a+b,0);
   const tot=buildList(); let left=0;
   for(const k in tot) if(!cat(k)[5] && !S.ticks[k]) left++;
-  $("#sum").textContent=`${meals} dinner${meals===1?"":"s"} picked · ${left} item${left===1?"":"s"} to buy`;
+  $("#sum").textContent=`${countMeal("breakfast")} breakfasts · ${countMeal("lunch")} lunches · ${countMeal("dinner")} dinners · ${left} to buy`;
 }
 function render(){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
@@ -354,25 +486,33 @@ function stepper(kind,id,val){
   return `<div class="step"><button data-act="${kind}-" data-id="${id}">−</button><span>${val}</span><button data-act="${kind}+" data-id="${id}">+</button></div>`;
 }
 function tagHtml(r){return (r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")+(r.custom?`<span class="tag c">Mine</span>`:"")}
+function mealTabs(act,cur,counts){
+  return `<div class="mtabs">${MEALS.map(([m,n,i])=>`<button class="${cur===m?"on":""}" data-act="${act}" data-id="${m}">${i}<span>${n.split(" ")[0]}${counts?` <b>${countMeal(m)}</b>`:""}</span></button>`).join("")}</div>`;
+}
+function dishesFor(m,filter){
+  let rs=recipes().filter(r=>r.meal===m);
+  if(filter==="Mine") rs=rs.filter(r=>r.custom);
+  else if(filter&&filter!=="All") rs=rs.filter(r=>(r.tags||[]).includes(filter));
+  return rs;
+}
 function renderWeek(){
-  const tags=["All","Greek","Gousto","Mine"];
-  let rs=recipes();
-  if(S.filter==="Greek"||S.filter==="Gousto") rs=rs.filter(r=>(r.tags||[]).includes(S.filter));
-  if(S.filter==="Mine") rs=rs.filter(r=>r.custom);
-  const picked=Object.values(S.picks).reduce((a,b)=>a+b,0);
-  let h=`<div class="card row"><div class="grow"><div class="meal t">People eating dinner</div><div class="small">Scales every dinner's ingredients</div></div>${stepper("ppl","x",S.people)}</div>`;
-  h+=`<h2>Dinners · ${picked} picked</h2><div class="filters">${tags.map(t=>`<button class="chip ${S.filter===t?"on":""}" data-act="filter" data-id="${t}">${t}</button>`).join("")}</div>`;
-  if(!rs.length) h+=`<div class="empty">No dishes here yet — add one in Recipes.</div>`;
+  const m=S.sec, unit=m==="dinner"?"":(m==="extras"?"days":"days");
+  let h=mealTabs("sec",m,true);
+  h+=`<div class="card row"><div class="grow"><div class="meal t">People eating ${m==="extras"?"snacks":esc(MEALNAME[m].toLowerCase())}</div><div class="small">Scales the ${esc(MEALNAME[m].toLowerCase())} ingredients</div></div>${stepper("ppl",m,S.people[m])}</div>`;
+  const filters=m==="dinner"?["All","Greek","World","Gousto","Mine"]:["All","Mine"];
+  const f=filters.includes(S.filter)?S.filter:"All";
+  h+=`<h2>${esc(MEALNAME[m])} · ${countMeal(m)} picked${m!=="dinner"?" (days this week)":""}</h2><div class="filters">${filters.map(t=>`<button class="chip ${f===t?"on":""}" data-act="filter" data-id="${t}">${t}</button>`).join("")}</div>`;
+  const rs=dishesFor(m,f);
+  if(!rs.length) h+=`<div class="empty">Nothing here yet — add one in Recipes.</div>`;
   rs.forEach(r0=>{const r=V(r0);const n=S.picks[r.id]||0;
     h+=`<div class="card meal row ${n?"sel":""}"><div class="grow"><div class="t">${esc(r.name)}${tagHtml(r)}</div><div class="m">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein per portion</div>${verToggle(r0)}</div>${stepper("pick",r.id,n)}</div>`});
-  h+=`<h2>My daily food · days this week</h2>`;
-  STAPLES.forEach(s=>{h+=`<div class="card row"><div class="grow"><div class="meal t">${esc(s.name)}</div><div class="m small">${esc(s.desc)}</div></div>${stepper("st",s.id,S.staples[s.id]||0)}</div>`});
-  h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button></div><div class="btns"><button class="btn d" data-act="clearpicks">Clear dinners</button><button class="btn d" data-act="clearlunch">Clear lunches</button><button class="btn" data-act="reset">Reset to standard</button></div>`;
+  h+=`<div class="btns"><button class="btn d" data-act="clearmeal" data-id="${m}">Clear ${esc(MEALNAME[m].toLowerCase())}</button></div>`;
+  h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button><button class="btn" data-act="reset">Reset to standard week</button></div>`;
   $("#app").innerHTML=h;
 }
 function renderShop(){
   const tot=buildList(); const keys=Object.keys(tot);
-  if(!keys.length){$("#app").innerHTML=`<div class="empty">Nothing picked yet.<br>Choose dinners on the Week tab.</div>`;return}
+  if(!keys.length){$("#app").innerHTML=`<div class="empty">Nothing picked yet.<br>Choose meals on the Week tab.</div>`;return}
   let h=`<div class="btns"><button class="btn p" data-act="share">Share / copy list</button><button class="btn" data-act="untick">Untick all</button></div>`;
   AISLES.forEach(a=>{
     const ks=keys.filter(k=>cat(k)[1]===a).sort((x,y)=>cat(x)[0].localeCompare(cat(y)[0]));
@@ -386,33 +526,38 @@ function renderShop(){
 }
 function listText(){
   const tot=buildList(); let t="🛒 Shopping list\n";
-  AISLES.forEach(a=>{const ks=Object.keys(tot).filter(k=>cat(k)[1]===a&&!S.ticks[k]); if(!ks.length)return;
+  AISLES.forEach(a=>{const ks=Object.keys(tot).filter(k=>cat(k)[1]===a&&!S.ticks[k]).sort((x,y)=>cat(x)[0].localeCompare(cat(y)[0])); if(!ks.length)return;
     t+=`\n${a.toUpperCase()}\n`; ks.forEach(k=>{const f=fmtQty(k,tot[k].q);t+=`• ${cat(k)[0]}${f.main?" — "+f.main:""}${f.sub&&f.sub[0]!=="("?" ("+f.sub+")":""}\n`})});
   return t;
 }
 const openSet=new Set();
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.rid){d.open?openSet.add(d.dataset.rid):openSet.delete(d.dataset.rid)}},true);
 function renderRecipes(){
-  let h=`<div class="btns"><button class="btn p" data-act="new">+ Add my own dish</button></div>`;
-  recipes().forEach(r0=>{const r=V(r0);
-    h+=`<details class="card method" ${openSet.has(r.id)?"open":""} data-rid="${r.id}"><summary><div class="t" style="font-weight:600">${esc(r.name)}${tagHtml(r)}</div><div class="small">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein · serves ${r.serves||2}</div></summary>${verToggle(r0)}
-    <div class="ings">${r.ing.map(([k,q])=>{const c=cat(k);return c[5]?esc(c[0]):`${esc(c[0])} ${q}${c[2]==="g"?"g":" "+esc(c[2])}`}).join(" · ")}</div>
-    ${r.method&&r.method.length?`<ol>${r.method.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>`:""}
-    ${r.custom?`<div class="btns"><button class="btn" data-act="edit" data-id="${r.id}">Edit</button><button class="btn d" data-act="del" data-id="${r.id}">Delete</button></div>`:`<div class="btns"><button class="btn" data-act="copy" data-id="${r.id}">Copy &amp; tweak</button></div>`}</details>`});
+  const m=S.rsec;
+  let h=mealTabs("rsec",m,false);
+  h+=`<div class="btns"><button class="btn p" data-act="new">+ Add my own ${esc(MEALNAME[m].toLowerCase())}</button></div>`;
+  const rs=dishesFor(m,"All");
+  if(!rs.length) h+=`<div class="empty">No dishes here.</div>`;
+  rs.forEach(r0=>{const r=V(r0);
+    h+=`<details class="card method" ${openSet.has(r.id)?"open":""} data-rid="${r.id}"><summary><div class="t" style="font-weight:600">${esc(r.name)}${tagHtml(r)}</div><div class="small">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein · serves ${r.serves||1}</div></summary>${verToggle(r0)}
+    <div class="ings">${r.ing.map(([k,q])=>{const c=cat(k);return c[5]?esc(c[0]):`${esc(c[0])} ${+q.toFixed(2)}${c[2]==="g"||c[2]==="ml"?c[2]:" "+esc(c[2])}`}).join(" · ")}</div>
+    ${r.method&&r.method.length?`<ol>${r.method.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}
+    <div class="btns">${r0.custom?`<button class="btn" data-act="edit" data-id="${r.id}">Edit</button>`:""}<button class="btn" data-act="copy" data-id="${r.id}">Copy &amp; tweak</button><button class="btn d" data-act="del" data-id="${r.id}">Delete</button></div></details>`});
+  const nHidden=Object.keys(S.hidden).filter(k=>S.hidden[k]).length;
   h+=`<h2>Backup</h2><div class="card"><div class="small">Your own dishes live only on this phone. Back them up now and then.</div><div class="btns"><button class="btn" data-act="export">Export backup</button><label class="btn" style="margin:0;color:var(--txt)">Import backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>`;
-  h+=`<h2>App</h2><div class="card"><div class="row"><div class="grow"><div style="font-weight:600">Rations v${APP_VERSION}</div><div class="small">${S.lastUpdateCheck?"Last checked "+new Date(S.lastUpdateCheck).toLocaleDateString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not checked yet"} · checks automatically once a week</div></div></div>
-  <div class="btns"><button class="btn" data-act="checkupdate">Check for updates</button></div>
+  h+=`<h2>App</h2><div class="card"><div style="font-weight:600">Rations v${APP_VERSION}</div><div class="small">${S.lastUpdateCheck?"Last checked "+new Date(S.lastUpdateCheck).toLocaleDateString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"Not checked yet"} · checks automatically once a week</div>
+  <div class="btns"><button class="btn" data-act="checkupdate">Check for updates</button>${nHidden?`<button class="btn" data-act="restore">Restore ${nHidden} deleted dish${nHidden>1?"es":""}</button>`:""}</div>
   <details><summary class="small" style="color:var(--acc)">What's new</summary><div class="small" style="margin-top:6px">${CHANGELOG.map(([v,t])=>`<div style="margin-bottom:4px"><b>v${v}</b> – ${esc(t)}</div>`).join("")}</div></details></div>`;
   $("#app").innerHTML=h;
-  $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);S.custom=d.custom||[];S.customCat=d.customCat||{};render();toast("Backup restored")}catch(_){toast("That file didn't work")}})};
+  $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);S.custom=(d.custom||[]).map(r=>Object.assign({meal:"dinner"},r));S.customCat=d.customCat||{};S.hidden=d.hidden||{};render();toast("Backup restored")}catch(_){toast("That file didn't work")}})};
 }
 
 /* ---------- Add / edit dish ---------- */
 let draft=null;
 function nameToKey(){const m={};for(const k in CAT)m[CAT[k][0].toLowerCase()]=k;for(const k in S.customCat)m[S.customCat[k][0].toLowerCase()]=k;return m}
 function startEdit(r,isCopy){
-  const ing=(r?r.ing:[]).map(([k,q])=>{const c=cat(k);return{name:c[0],qty:c[5]?"":q,unit:c[5]?"":c[2],aisle:c[1]}});
-  draft={id:r&&!isCopy?r.id:null,name:r?(isCopy?r.name+" (mine)":r.name):"",kcal:r?r.kcal:"",protein:r?r.protein:"",serves:r?r.serves||2:2,greek:r?(r.tags||[]).includes("Greek"):false,ing:ing.length?ing:[{name:"",qty:"",unit:"g",aisle:"Fruit & veg"}],method:r&&r.method?r.method.join("\n"):""};
+  const ing=(r?r.ing:[]).map(([k,q])=>{const c=cat(k);return{name:c[0],qty:c[5]?"":+(+q).toFixed(2),unit:c[5]?"":c[2]}});
+  draft={id:r&&!isCopy?r.id:null,meal:r?r.meal:S.rsec,name:r?(isCopy?r.name+" (mine)":r.name):"",kcal:r?r.kcal:"",protein:r?r.protein:"",serves:r?r.serves||1:(S.rsec==="dinner"?2:1),tags:r?(r.tags||[]).join(", "):"",ing:ing.length?ing:[{name:"",qty:"",unit:"g"}],method:r&&r.method?r.method.join("\n"):""};
   S.tab="edit";render();window.scrollTo(0,0);
 }
 function renderEdit(){
@@ -420,11 +565,12 @@ function renderEdit(){
   const allNames=Object.values(CAT).concat(Object.values(S.customCat)).map(c=>c[0]);
   let h=`<h2>${d.id?"Edit dish":"New dish"}</h2><div class="card">
   <label>Dish name</label><input id="e-name" value="${esc(d.name)}" placeholder="e.g. Chicken gyros">
+  <div class="grid2"><div><label>Meal</label><select id="e-meal">${MEALS.map(([m,n])=>`<option value="${m}" ${d.meal===m?"selected":""}>${n}</option>`).join("")}</select></div><div><label>Quantities below serve</label><input id="e-serves" inputmode="numeric" value="${esc(d.serves)}"></div></div>
   <div class="grid2"><div><label>kcal per portion</label><input id="e-kcal" inputmode="numeric" value="${esc(d.kcal)}"></div><div><label>Protein (g) per portion</label><input id="e-prot" inputmode="numeric" value="${esc(d.protein)}"></div></div>
-  <div class="grid2"><div><label>Quantities below serve</label><input id="e-serves" inputmode="numeric" value="${esc(d.serves)}"></div><div><label>Greek?</label><select id="e-greek"><option value="0">No</option><option value="1" ${d.greek?"selected":""}>Yes</option></select></div></div>
+  <label>Tags (comma separated, e.g. Greek, World)</label><input id="e-tags" value="${esc(d.tags)}">
   <label>Ingredients (name · amount · unit)</label><datalist id="names">${allNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div id="e-ings">`;
   d.ing.forEach((g,i)=>{h+=`<div class="ingrow" data-i="${i}"><input list="names" class="i-n" value="${esc(g.name)}" placeholder="Ingredient"><input class="i-q" inputmode="decimal" value="${esc(g.qty)}" placeholder="qty"><input class="i-u" value="${esc(g.unit)}" placeholder="unit"><button data-act="rmrow" data-id="${i}">✕</button></div>`});
-  h+=`</div><div class="small">Pick from the list where you can so items combine on the shopping list. Leave amount empty for cupboard stuff like spices. New items ask for an aisle below.</div>
+  h+=`</div><div class="small">Pick from the list where you can so items combine on the shopping list. Leave amount empty for cupboard stuff like spices.</div>
   <div class="btns"><button class="btn" data-act="addrow">+ Ingredient</button></div>
   <label>Aisle for new (not in list) ingredients</label><select id="e-aisle">${AISLES.map(a=>`<option ${a==="Fruit & veg"?"selected":""}>${a}</option>`).join("")}</select>
   <label>Method (one step per line)</label><textarea id="e-method" rows="5">${esc(d.method)}</textarea>
@@ -433,7 +579,7 @@ function renderEdit(){
 }
 function readDraft(){
   const d=draft;
-  d.name=$("#e-name").value.trim();d.kcal=$("#e-kcal").value;d.protein=$("#e-prot").value;d.serves=$("#e-serves").value;d.greek=$("#e-greek").value==="1";d.method=$("#e-method").value;d.aisle=$("#e-aisle").value;
+  d.name=$("#e-name").value.trim();d.meal=$("#e-meal").value;d.kcal=$("#e-kcal").value;d.protein=$("#e-prot").value;d.serves=$("#e-serves").value;d.tags=$("#e-tags").value;d.method=$("#e-method").value;d.aisle=$("#e-aisle").value;
   d.ing=[...document.querySelectorAll(".ingrow")].map(r=>({name:r.querySelector(".i-n").value.trim(),qty:r.querySelector(".i-q").value.trim(),unit:r.querySelector(".i-u").value.trim()}));
 }
 function saveDish(){
@@ -447,9 +593,9 @@ function saveDish(){
     ing.push([k,pantry?1:parseFloat(g.qty)]);
   });
   if(!ing.length){toast("Add at least one ingredient");return}
-  const r={id:d.id||"my_"+Date.now().toString(36),name:d.name,tags:d.greek?["Greek"]:[],kcal:parseInt(d.kcal)||0,protein:parseInt(d.protein)||0,serves:parseInt(d.serves)||2,ing,method:d.method.split("\n").map(s=>s.trim()).filter(Boolean),custom:true};
+  const r={id:d.id||"my_"+Date.now().toString(36),meal:d.meal,name:d.name,tags:d.tags.split(",").map(s=>s.trim()).filter(Boolean),kcal:parseInt(d.kcal)||0,protein:parseInt(d.protein)||0,serves:parseInt(d.serves)||1,ing,method:d.method.split("\n").map(s=>s.trim()).filter(Boolean),custom:true};
   const i=S.custom.findIndex(x=>x.id===r.id); if(i>=0)S.custom[i]=r; else S.custom.push(r);
-  draft=null;S.tab="recipes";render();toast("Dish saved");
+  draft=null;S.rsec=r.meal;S.tab="recipes";render();toast("Dish saved");
 }
 
 /* ---------- Events ---------- */
@@ -460,40 +606,40 @@ document.addEventListener("click",e=>{
   switch(a){
     case "pick+":S.picks[id]=(S.picks[id]||0)+1;break;
     case "pick-":S.picks[id]=Math.max(0,(S.picks[id]||0)-1);if(!S.picks[id])delete S.picks[id];break;
-    case "st+":S.staples[id]=Math.min(7,(S.staples[id]||0)+1);break;
-    case "st-":S.staples[id]=Math.max(0,(S.staples[id]||0)-1);break;
-    case "ppl+":S.people=Math.min(8,S.people+1);break;
-    case "ppl-":S.people=Math.max(1,S.people-1);break;
+    case "ppl+":S.people[id]=Math.min(8,(S.people[id]||1)+1);break;
+    case "ppl-":S.people[id]=Math.max(1,(S.people[id]||1)-1);break;
+    case "sec":S.sec=id;S.filter="All";break;
+    case "rsec":S.rsec=id;break;
     case "filter":S.filter=id;break;
     case "goshop":S.tab="shop";window.scrollTo(0,0);break;
-    case "clearpicks":snap("Dinners cleared");S.picks={};S.ticks={};break;
-    case "clearlunch":snap("Lunches cleared");STAPLES.filter(x=>x.id.startsWith("lunch")).forEach(x=>S.staples[x.id]=0);S.ticks={};break;
-    case "reset":snap("Reset to standard week");S.picks={};S.ticks={};S.people=2;STAPLES.forEach(x=>S.staples[x.id]=x.def);break;
-    case "checkupdate":checkForUpdate(true);return;
-    case "applyupdate":applyUpdate();return;
-    case "laterupdate":$("#upd").classList.remove("on");return;
-    case "undo":if(undoState){Object.assign(S,JSON.parse(undoState));undoState=null;hideToast();}break;
+    case "clearmeal":snap(MEALNAME[id]+" cleared");for(const k of Object.keys(S.picks)){const r=byId(k);if(!r||r.meal===id)delete S.picks[k]}S.ticks={};break;
+    case "reset":snap("Reset to standard week");S.picks=Object.assign({},DEFAULT_PICKS);S.ticks={};S.people=Object.assign({},DEFAULT_PEOPLE);break;
+    case "undo":if(undoState){Object.assign(S,JSON.parse(undoState));undoState=null;$("#toast").classList.remove("on")}break;
     case "tick":S.ticks[id]=!S.ticks[id];break;
     case "untick":S.ticks={};break;
+    case "ver":S.ver[id]=el.dataset.v;if(S.ver[id]==="lite")delete S.ver[id];break;
     case "share":{const t=listText();if(navigator.share)navigator.share({title:"Shopping list",text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast("Copied"),()=>toast("Couldn't copy"));return}
     case "new":startEdit(null);return;
     case "edit":startEdit(byId(id));return;
     case "copy":startEdit(V(byId(id)),true);return;
-    case "ver":S.ver[id]=el.dataset.v;if(S.ver[id]==="lite")delete S.ver[id];break;
-    case "del":if(!confirmish(el,"Tap again to delete"))return;S.custom=S.custom.filter(r=>r.id!==id);delete S.picks[id];break;
+    case "del":{const r=byId(id);snap("Deleted "+r.name);if(r.custom)S.custom=S.custom.filter(x=>x.id!==id);else S.hidden[id]=true;delete S.picks[id];openSet.delete(id);break}
+    case "restore":S.hidden={};toast("Deleted dishes restored");break;
     case "addrow":readDraft();draft.ing.push({name:"",qty:"",unit:""});break;
     case "rmrow":readDraft();draft.ing.splice(+id,1);break;
     case "savedish":saveDish();return;
     case "canceledit":draft=null;S.tab="recipes";break;
-    case "export":{const b=new Blob([JSON.stringify({custom:S.custom,customCat:S.customCat},null,1)],{type:"application/json"});const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download="rations-backup.json";l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+    case "export":{const b=new Blob([JSON.stringify({custom:S.custom,customCat:S.customCat,hidden:S.hidden},null,1)],{type:"application/json"});const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download="rations-backup.json";l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+    case "checkupdate":checkForUpdate(true);return;
+    case "applyupdate":applyUpdate();return;
+    case "laterupdate":$("#upd").classList.remove("on");return;
     default:return;
   }
   render();
 });
-function confirmish(el,msg){if(el.dataset.armed){return true}el.dataset.armed=1;const o=el.textContent;el.textContent=msg;setTimeout(()=>{el.textContent=o;delete el.dataset.armed},2500);return false}
 
 if(S.tab==="edit")S.tab="recipes";
 render();
+
 /* ---------- Updates ---------- */
 let swReg=null, reloading=false;
 const WEEK=7*24*3600*1000;
