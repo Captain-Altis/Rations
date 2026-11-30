@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15171c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Rations</title>
+<style>
+:root{--bg:#15171c;--card:#1f222a;--card2:#272b35;--line:#333846;--txt:#e9ebf0;--mut:#9aa1b2;--acc:#e8a33d;--ok:#5cb87a;--bad:#d9625b;--gr:#4a8fd9}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px;border-bottom:1px solid var(--line)}
+header h1{margin:0;font-size:20px;letter-spacing:.5px}
+header .sum{color:var(--mut);font-size:13px;margin-top:2px}
+main{padding:12px 12px calc(90px + env(safe-area-inset-bottom))}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;border:0;color:var(--mut);padding:12px 0 10px;font-size:13px}
+nav button b{display:block;font-size:20px;line-height:1;margin-bottom:3px}
+nav button.on{color:var(--acc)}
+h2{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);margin:18px 4px 8px}
+.card{background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}
+.row{display:flex;align-items:center;gap:10px}
+.grow{flex:1;min-width:0}
+.meal .t{font-weight:600}
+.meal .m{color:var(--mut);font-size:13px}
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:6px;background:var(--gr);color:#fff;margin-left:6px;vertical-align:2px}
+.tag.c{background:#7a5bd9}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--txt);font-size:20px;line-height:1}
+.step span{min-width:22px;text-align:center;font-weight:700}
+.meal.sel{outline:2px solid var(--acc)}
+.item{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .q{color:var(--acc);font-weight:600;white-space:nowrap;text-align:right}
+.item .u{color:var(--mut);font-size:12px}
+.item.done .grow,.item.done .q{opacity:.35;text-decoration:line-through}
+.box{width:24px;height:24px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center}
+.done .box{background:var(--ok);border-color:var(--ok)}
+.done .box::after{content:"✓";color:#fff;font-weight:700;font-size:15px}
+.btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#1a1300;font-weight:700}
+.btn.d{color:var(--bad)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+input,select,textarea{width:100%;background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:9px;font-size:16px;font-family:inherit}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.ingrow{display:grid;grid-template-columns:1fr 64px 76px 32px;gap:6px;margin-bottom:6px}
+.ingrow button{background:none;border:0;color:var(--bad);font-size:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+details summary{cursor:pointer;list-style:none}
+details summary::-webkit-details-marker{display:none}
+.method ol{padding-left:20px;margin:8px 0 0;color:#cfd3dc}
+.method li{margin-bottom:4px}
+.ings{color:var(--mut);font-size:13px;margin-top:6px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:20px;padding:6px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#1a1300}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+.small{font-size:12px;color:var(--mut)}
+.seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{background:var(--card2);color:var(--mut);border:0;padding:5px 10px;font-size:12px}
+.seg button.on{background:var(--acc);color:#1a1300;font-weight:700}
+</style>
+</head>
+<body>
+<header><h1>🍽️ Rations</h1><div class="sum" id="sum"></div></header>
+<main id="app"></main>
+<nav>
+  <button data-tab="week"><b>📅</b>Week</button>
+  <button data-tab="shop"><b>🛒</b>Shop</button>
+  <button data-tab="recipes"><b>📖</b>Recipes</button>
+</nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+/* ---------- Ingredient catalogue ----------
+   key: [name, aisle, unit, packSize, packLabel]  (pack optional) */
+const AISLES=["Fruit & veg","Meat & fish","Dairy & eggs","Bakery","Cupboard","Frozen","Drinks","Check you have"];
+const CAT={
+ chicken:["Chicken breast","Meat & fish","g"],
+ beefmince:["5% beef mince","Meat & fish","g",500,"pack"],
+ turkeymince:["Turkey breast mince","Meat & fish","g",500,"pack"],
+ salmon:["Salmon fillets","Meat & fish","fillet"],
+ fish:["Salmon or cod fillets","Meat & fish","fillet"],
+ steak:["Sirloin steaks","Meat & fish","steak"],
+ tuna:["Tuna in spring water","Cupboard","tin"],
+ cookedchicken:["Cooked chicken breast pieces","Meat & fish","pack"],
+ eggs:["Eggs","Dairy & eggs","egg",6,"box of 6"],
+ yoghurt:["0% Greek yoghurt","Dairy & eggs","g",500,"tub"],
+ feta:["Light feta","Dairy & eggs","g",200,"block"],
+ bananas:["Bananas","Fruit & veg","banana"],
+ broccoli:["Broccoli","Fruit & veg","head"],
+ cherrytom:["Cherry tomatoes","Fruit & veg","punnet"],
+ cucumber:["Cucumber","Fruit & veg","cucumber"],
+ lemon:["Lemons","Fruit & veg","lemon"],
+ redonion:["Red onions","Fruit & veg","onion"],
+ onion:["Onions","Fruit & veg","onion"],
+ pepper:["Peppers","Fruit & veg","pepper"],
+ garlic:["Garlic","Fruit & veg","clove",10,"bulb"],
+ ginger:["Fresh ginger","Fruit & veg","thumb",3,"root"],
+ mint:["Fresh mint","Fruit & veg","pack"],
+ stirfryveg:["Stir-fry veg","Fruit & veg","pack"],
+ greenbeans:["Green beans","Fruit & veg","pack"],
+ salad:["Salad bag","Fruit & veg","bag"],
+ mushrooms:["Mushrooms","Fruit & veg","g",250,"pack"],
+ carrots:["Carrots","Fruit & veg","carrot"],
+ newpot:["New potatoes","Fruit & veg","g",1000,"1kg bag"],
+ potatoes:["Potatoes","Fruit & veg","g",2000,"2kg bag"],
+ sweetpot:["Sweet potatoes","Fruit & veg","potato"],
+ wraps:["Wholemeal wraps","Bakery","wrap",8,"pack of 8"],
+ pitta:["Wholemeal pittas","Bakery","pitta",6,"pack of 6"],
+ bensrice:["Ben's wholegrain rice pouch","Cupboard","pouch"],
+ bagrice:["Boil-in-the-bag rice","Cupboard","bag",4,"box of 4"],
+ noodles:["Egg noodle nests","Cupboard","nest",4,"pack"],
+ pasta:["Wholewheat pasta","Cupboard","g",500,"bag"],
+ choptom:["Chopped tomatoes","Cupboard","tin"],
+ kidneybeans:["Kidney beans","Cupboard","tin"],
+ olives:["Kalamata olives","Cupboard","jar"],
+ salsa:["Salsa","Cupboard","jar"],
+ wheatbiscuit:["Wheat biscuits","Cupboard","biscuit",24,"box of 24"],
+ peas:["Frozen peas","Frozen","g",900,"bag"],
+ volvic:["Volvic Touch of Fruit 1.5L","Drinks","bottle"],
+ aubergine:["Aubergine","Fruit & veg","aubergine"],
+ courgette:["Courgette","Fruit & veg","courgette"],
+ shallot:["Shallots","Fruit & veg","shallot"],
+ spinach:["Spinach","Fruit & veg","g",200,"bag"],
+ basil:["Fresh basil","Fruit & veg","pack"],
+ coriander:["Fresh coriander","Fruit & veg","pack"],
+ springonion:["Spring onions","Fruit & veg","bunch"],
+ redchilli:["Red chilli","Fruit & veg","chilli"],
+ mangetout:["Mangetout / sugar snaps","Fruit & veg","pack"],
+ lambmince:["Lamb mince","Meat & fish","g",500,"pack"],
+ porkmince:["Pork mince (5% fat if you can)","Meat & fish","g",500,"pack"],
+ chickenmince:["Chicken mince","Meat & fish","g",500,"pack"],
+ porkloin:["Pork loin steaks","Meat & fish","g"],
+ cheddar:["Light cheddar","Dairy & eggs","g",200,"block"],
+ hardcheese:["Grated Italian hard cheese","Dairy & eggs","g",100,"pack"],
+ baguette:["Part-baked baguettes","Bakery","baguette",2,"pack of 2"],
+ tomatopaste:["Tomato purée","Cupboard","g",200,"tube"],
+ cannellini:["Cannellini beans","Cupboard","tin"],
+ blackbeans:["Black beans","Cupboard","tin"],
+ coconutmilk:["Light coconut milk","Cupboard","tin"],
+ currypaste:["Thai green curry paste","Cupboard","jar"],
+ ricenoodles:["Rice noodles","Cupboard","g",200,"pack"],
+ pastashapes:["Pasta (rigatoni / farfalle)","Cupboard","g",500,"bag"],
+ peanuts:["Roasted peanuts","Cupboard","g",200,"bag"],
+ chickenthigh:["Diced chicken thigh","Meat & fish","g"],
+ sausagemeat:["Sausage meat","Meat & fish","g",400,"pack"],
+ sausages:["Pork sausages","Meat & fish","sausage",6,"pack of 6"],
+ chickensausages:["Chicken sausages","Meat & fish","sausage",6,"pack of 6"],
+ creamedcoconut:["Creamed coconut","Cupboard","g",200,"block"],
+ // pantry — just checked, not counted
+ hoisin:["Hoisin sauce","Check you have","",0,"",1],
+ mayo:["Mayonnaise","Check you have","",0,"",1],
+ sriracha:["Sriracha","Check you have","",0,"",1],
+ sesameoil:["Toasted sesame oil","Check you have","",0,"",1],
+ sesameseeds:["Sesame seeds","Check you have","",0,"",1],
+ balsamic:["Balsamic vinegar","Check you have","",0,"",1],
+ driedbasil:["Dried basil","Check you have","",0,"",1],
+ herbesprov:["Herbes de Provence","Check you have","",0,"",1],
+ dijon:["Dijon mustard","Check you have","",0,"",1],
+ ricewine:["Dry sherry or Chinese rice wine","Check you have","",0,"",1],
+ butter:["Butter","Check you have","",0,"",1],
+ fishsauce:["Fish sauce","Check you have","",0,"",1],
+ lemongrass:["Lemongrass paste","Check you have","",0,"",1],
+ chilliflakes:["Chilli flakes","Check you have","",0,"",1],
+ kecap:["Kecap manis (sweet soy)","Check you have","",0,"",1],
+ tamarind:["Tamarind paste","Check you have","",0,"",1],
+ panko:["Panko breadcrumbs","Check you have","",0,"",1],
+ paprika:["Smoked paprika","Check you have","",0,"",1],
+ groundcoriander:["Ground coriander","Check you have","",0,"",1],
+ bbq:["BBQ sauce","Check you have","",0,"",1],
+ sfseason:["Southern fried / Cajun seasoning","Check you have","",0,"",1],
+ coconutoil:["Coconut oil","Check you have","",0,"",1],
+ oliveoil:["Olive oil","Check you have","",0,"",1],
+ oregano:["Dried oregano","Check you have","",0,"",1],
+ chillipowder:["Chilli powder","Check you have","",0,"",1],
+ cumin:["Ground cumin","Check you have","",0,"",1],
+ fajita:["Fajita seasoning","Check you have","",0,"",1],
+ soy:["Soy sauce","Check you have","",0,"",1],
+ stock:["Stock cubes","Check you have","",0,"",1],
+ gravy:["Gravy granules","Check you have","",0,"",1],
+ creatine:["Creatine","Check you have","",0,"",1],
+ saltpep:["Salt & pepper","Check you have","",0,"",1]
+};
+
+/* ---------- Built-in dinners (quantities are for `serves`) ---------- */
+const BUILTIN=[
+ {id:"fajitas",name:"Chicken fajitas",tags:[],kcal:550,protein:55,serves:2,
+  ing:[["chicken",400],["pepper",3],["onion",1],["wraps",2],["salad",1],["yoghurt",100],["salsa",1],["fajita",1],["coconutoil",1]],
+  method:["Slice chicken, peppers and onion into strips; toss chicken in fajita seasoning.","Fry chicken in 1 tsp coconut oil on high heat 6–7 min, add veg for the last 4 min.","Serve in 1 wrap each with a side salad, a dollop of Greek yoghurt and salsa."]},
+ {id:"chilli",name:"Lean beef chilli",tags:[],kcal:600,protein:50,serves:2,
+  ing:[["beefmince",500],["kidneybeans",1],["choptom",1],["pepper",2],["onion",1],["garlic",2],["bagrice",1],["chillipowder",1],["cumin",1],["stock",1],["coconutoil",1]],
+  method:["Soften chopped onion, pepper and garlic in 1 tsp oil.","Brown the mince, add chilli powder and cumin.","Add tomatoes, drained beans and ½ stock cube; simmer 20–30 min.","Serve with 1 boil-in-the-bag rice shared between two."]},
+ {id:"salmontray",name:"Salmon traybake",tags:[],kcal:500,protein:30,serves:2,
+  ing:[["salmon",2],["newpot",500],["broccoli",1],["greenbeans",1],["lemon",1],["oliveoil",1]],
+  method:["Halve new potatoes, toss in 1 tsp olive oil, roast at 200°C for 20 min.","Add broccoli, beans and salmon with lemon slices on top; roast another 12–15 min."]},
+ {id:"stirfry",name:"Chicken stir-fry",tags:[],kcal:550,protein:55,serves:2,
+  ing:[["chicken",400],["stirfryveg",1],["noodles",2],["garlic",2],["ginger",1],["soy",1],["coconutoil",1]],
+  method:["Cook noodles per pack, drain.","Stir-fry sliced chicken in 1 tsp coconut oil 5 min, add garlic and ginger.","Add veg 3 min, then noodles and soy sauce; toss through."]},
+ {id:"steak",name:"Steak night",tags:[],kcal:600,protein:50,serves:2,
+  ing:[["steak",2],["sweetpot",2],["salad",1],["cherrytom",0.5],["oliveoil",1],["saltpep",1]],
+  method:["Cut sweet potatoes into wedges, toss in 1 tsp oil, roast at 200°C for 30–35 min.","Trim steak fat, season, sear in a very hot pan 2–4 min per side; rest 5 min.","Serve with salad and cherry tomatoes."]},
+ {id:"bolognese",name:"Turkey bolognese",tags:[],kcal:600,protein:55,serves:2,
+  ing:[["turkeymince",500],["mushrooms",250],["onion",1],["garlic",2],["choptom",2],["pasta",150],["oregano",1],["stock",1],["oliveoil",1]],
+  method:["Soften onion, garlic and mushrooms in 1 tsp oil.","Brown turkey mince, add tomatoes, oregano and ½ stock cube; simmer 20 min.","Serve over 75g (dry weight) wholewheat pasta each."]},
+ {id:"roast",name:"Roast chicken dinner",tags:[],kcal:600,protein:50,serves:2,
+  ing:[["chicken",500],["potatoes",600],["carrots",3],["peas",150],["broccoli",1],["gravy",1],["coconutoil",1]],
+  method:["Par-boil chunked potatoes 8 min, toss in 1–2 tsp melted coconut oil, roast at 200°C ~40 min.","Roast seasoned chicken breasts 25 min (until 75°C inside).","Boil carrots, peas and broccoli; serve with a little gravy."]},
+ {id:"souvlaki",name:"Chicken souvlaki",tags:["Greek"],kcal:600,protein:55,serves:2,
+  ing:[["chicken",400],["lemon",1],["garlic",2],["pitta",2],["cucumber",1],["cherrytom",1],["redonion",1],["olives",0.5],["feta",60],["yoghurt",150],["mint",1],["oregano",1],["oliveoil",1]],
+  method:["Cube chicken; marinate in lemon juice, garlic, oregano and 1 tsp olive oil (30 min+ if you can).","Griddle or grill 10–12 min, turning.","Tzatziki: yoghurt + grated, squeezed cucumber + garlic + mint + lemon.","Greek salad: tomatoes, cucumber, red onion, olives, 30g feta each. Serve with 1 warm pitta each."]},
+ {id:"plaki",name:"Greek baked fish (plaki)",tags:["Greek"],kcal:500,protein:35,serves:2,
+  ing:[["fish",2],["choptom",1],["onion",1],["pepper",1],["garlic",2],["olives",0.25],["newpot",500],["lemon",1],["oregano",1],["oliveoil",1]],
+  method:["Boil new potatoes 15 min.","Soften sliced onion, pepper and garlic in 1 tsp olive oil; add tomatoes, oregano, olives; simmer 5 min.","Pour into a dish, sit fish on top, squeeze over lemon; bake at 190°C 15–18 min."]},
+ {id:"keftedes",name:"Keftedes (Greek meatballs)",tags:["Greek"],kcal:600,protein:55,serves:2,
+  ing:[["turkeymince",500],["onion",1],["garlic",2],["mint",1],["eggs",1],["choptom",1],["bagrice",1],["cucumber",1],["cherrytom",0.5],["feta",60],["oregano",1],["oliveoil",1]],
+  method:["Mix mince, grated onion, garlic, chopped mint, oregano and 1 egg; roll into ~16 balls.","Bake at 200°C for 15 min.","Simmer in chopped tomatoes with a pinch of oregano 10 min.","Serve with 1 boil-in-the-bag rice between two and a Greek salad."]},
+ {id:"lemonchicken",name:"Greek lemon chicken traybake",tags:["Greek"],kcal:600,protein:50,serves:2,
+  ing:[["chicken",500],["potatoes",750],["lemon",2],["garlic",4],["stock",1],["greenbeans",1],["oregano",1],["oliveoil",1]],
+  method:["Cut potatoes into wedges; toss with chicken, lemon juice + zest, garlic, oregano and 2 tsp olive oil.","Add 100ml stock to the tray; roast at 200°C 40–45 min, turning once.","Boil green beans and serve alongside."]},
+ /* ---- Gousto cards ---- */
+ {id:"g_lambstew",name:"One-pot Greek lamb stew with feta & mint",tags:["Greek","Gousto"],kcal:440,protein:32,serves:2,
+  ing:[["lambmince",250],["aubergine",1],["potatoes",500],["tomatopaste",32],["feta",30],["mint",1],["balsamic",1],["driedbasil",1],["stock",1],["oliveoil",1]],
+  method:["Brown the lamb mince in a casserole dish; pour off any excess fat.","Add chunks of aubergine and potato, the tomato purée, dried basil and a splash of balsamic.","Add a stock cube made up with ~400ml water; cover and simmer (or bake at 190°C) for 35–40 min until the potatoes are soft.","Top with crumbled feta and chopped mint."]},
+ {id:"g_thaigreen",orig:{name:"Thai green chicken thigh curry with rice",kcal:685,protein:33,
+   ing:[["chickenthigh",250],["greenbeans",0.5],["mangetout",1],["redchilli",1],["garlic",1],["creamedcoconut",50],["currypaste",0.25],["bagrice",1],["basil",1],["lemongrass",1],["fishsauce",1],["coconutoil",1]],
+   method:["Start the rice.","Fry curry paste, lemongrass paste and garlic in a little oil 1 min; add chicken thigh and brown.","Melt in the creamed coconut with ~200ml water; simmer 10 min, adding beans and mangetout for the last 4.","Season with fish sauce; top with basil and chilli."]},
+  name:"Thai green chicken curry with rice (lighter)",tags:["Gousto"],kcal:550,protein:45,serves:2,
+  ing:[["chicken",350],["greenbeans",0.5],["mangetout",1],["redchilli",1],["garlic",1],["coconutmilk",0.5],["currypaste",0.25],["bagrice",1],["basil",1],["lemongrass",1],["fishsauce",1],["coconutoil",1]],
+  method:["Start the boil-in-the-bag rice.","Fry curry paste, lemongrass paste and garlic in 1 tsp coconut oil for 1 min.","Add diced chicken breast and brown for 5 min.","Pour in half a tin of light coconut milk plus a splash of water; simmer 8 min, adding beans and mangetout for the last 4.","Season with a dash of fish sauce; top with basil and sliced chilli."]},
+ {id:"g_porkdijon",name:"Herbes de Provence pork loin, Dijon sauce & potatoes",tags:["Gousto"],kcal:545,protein:33,serves:2,
+  ing:[["porkloin",300],["potatoes",500],["spinach",120],["shallot",1],["garlic",2],["dijon",1],["ricewine",1],["herbesprov",1],["stock",1],["butter",1]],
+  method:["Boil chunks of potato 15 min until soft, drain and lightly crush.","Rub pork with herbes de Provence; pan-fry 4–5 min per side, rest.","In the same pan soften chopped shallot and garlic, add a splash of sherry, ~150ml chicken stock and 1 tsp Dijon; reduce and finish with just a small knob of butter.","Wilt spinach in a pan with a splash of water; serve with the pork and sauce."]},
+ {id:"g_ratatouille",orig:{name:"Red wine ratatouille with herbes de Provence & baguette (V)",kcal:313,protein:15,
+   ing:[["aubergine",1],["courgette",1],["pepper",1],["onion",1],["garlic",3],["choptom",0.5],["tomatopaste",32],["herbesprov",1],["stock",1],["hardcheese",30],["basil",1],["baguette",2],["oliveoil",1]],
+   method:["Chop and soften the veg with garlic in a little oil.","Add tomato purée, chopped tomatoes, herbs and stock (plus red wine if you have it); simmer 30 min.","Serve topped with grated cheese and basil, with a baguette each."]},
+  name:"Red wine ratatouille with chicken",tags:["Gousto"],kcal:470,protein:50,serves:2,
+  ing:[["chicken",300],["aubergine",1],["courgette",1],["pepper",1],["onion",1],["garlic",3],["choptom",0.5],["tomatopaste",32],["herbesprov",1],["stock",1],["hardcheese",30],["basil",1],["baguette",2],["oliveoil",1]],
+  method:["Chop aubergine, courgette, pepper and onion into chunks; soften in 1 tsp oil with garlic.","Add tomato purée, chopped tomatoes, herbes de Provence and ~200ml veg stock (a splash of red wine too if you have it); simmer 30 min.","Meanwhile season and pan-fry or grill the chicken; slice.","Serve the ratatouille topped with chicken, grated cheese and basil, with a small baguette each."]},
+ {id:"g_padthai",orig:{name:"Chicken thigh pad thai with chilli & garlic oil",kcal:657,protein:38,
+   ing:[["chickenthigh",250],["ricenoodles",150],["eggs",1],["pepper",1],["springonion",1],["garlic",2],["ginger",1],["peanuts",25],["soy",1],["kecap",1],["tamarind",1],["chilliflakes",1],["coconutoil",1]],
+   method:["Cook the rice noodles; drain.","Stir-fry chicken thigh 6 min; add pepper, garlic and ginger 2 min.","Scramble the egg in the pan, add noodles, soy, kecap manis and tamarind; toss.","Top with peanuts, spring onion and chilli flakes warmed in a little oil."]},
+  name:"Chicken pad thai with chilli & garlic oil (lighter)",tags:["Gousto"],kcal:530,protein:42,serves:2,
+  ing:[["chicken",300],["ricenoodles",100],["eggs",1],["pepper",1],["springonion",1],["garlic",2],["ginger",1],["peanuts",25],["soy",1],["kecap",1],["tamarind",1],["chilliflakes",1],["coconutoil",1]],
+  method:["Soak/cook rice noodles per pack; drain.","Stir-fry sliced chicken in 1 tsp oil 5 min; add sliced pepper, garlic and ginger 2 min.","Push to one side, scramble the egg, then add noodles with soy, kecap manis and tamarind; toss.","Top with chopped peanuts, spring onion and a pinch of chilli flakes."]},
+ {id:"g_lambtray",name:"Greek lamb meatball tray bake, garlic yoghurt",tags:["Greek","Gousto"],kcal:455,protein:33,serves:2,
+  ing:[["lambmince",250],["courgette",1],["redonion",1],["potatoes",500],["garlic",1],["yoghurt",80],["mint",1],["panko",1],["oregano",1],["cumin",1],["soy",1],["oliveoil",1]],
+  method:["Slice potatoes, chunk courgette and red onion; toss with 1 tsp oil and oregano; roast at 200°C for 15 min.","Mix lamb mince with panko, cumin, a splash of soy and half the mint; roll into 8–10 meatballs.","Add meatballs to the tray; roast another 15–20 min.","Mix yoghurt with grated garlic and remaining mint; serve on the side."]},
+ {id:"g_arrabbiata",name:"One-pan arrabbiata chicken meatball pasta",tags:["Gousto"],kcal:620,protein:45,serves:2,
+  ing:[["chickenmince",250],["pastashapes",200],["choptom",0.5],["tomatopaste",32],["garlic",3],["hardcheese",30],["basil",1],["panko",1],["chilliflakes",1],["stock",1],["oliveoil",1]],
+  method:["Mix chicken mince with panko and seasoning; roll into meatballs and brown in 1 tsp oil.","Add garlic, chilli flakes, tomato purée, chopped tomatoes and ~500ml stock; bring to the boil.","Stir in the dry pasta, cover and simmer 12–15 min, stirring, until cooked (add water if it dries out).","Top with grated cheese and basil. For fewer calories use 150g pasta instead of 200g."]},
+ {id:"g_chillibake",orig:{name:"Cheesy sausage & pepper chilli con carne pasta bake",kcal:546,protein:29,
+   ing:[["sausagemeat",150],["pastashapes",100],["blackbeans",0.5],["choptom",0.5],["pepper",1],["redonion",1],["garlic",2],["cheddar",40],["coriander",1],["cumin",1],["paprika",1],["groundcoriander",1],["stock",1],["oliveoil",1]],
+   method:["Part-cook the pasta.","Brown the sausage meat with red onion, pepper and garlic.","Add spices, chopped tomatoes, black beans and a splash of stock; simmer 10 min.","Stir in pasta, top with cheddar and bake at 200°C 15 min. Finish with coriander."]},
+  name:"Cheesy chilli con carne pasta bake (lean beef)",tags:["Gousto"],kcal:475,protein:45,serves:2,
+  ing:[["beefmince",250],["pastashapes",100],["blackbeans",0.5],["choptom",0.5],["pepper",1],["redonion",1],["garlic",2],["cheddar",40],["coriander",1],["cumin",1],["paprika",1],["groundcoriander",1],["stock",1],["oliveoil",1]],
+  method:["Cook pasta 2 min less than the pack says; drain.","Brown the 5% beef mince (instead of sausage meat) with red onion, pepper and garlic.","Add the spices, chopped tomatoes, drained black beans and a splash of stock; simmer 10 min.","Stir in the pasta, tip into an oven dish, top with cheddar and bake at 200°C for 15 min. Finish with coriander."]},
+ {id:"g_bbqmeatballs",name:"Southern-fried pork meatballs, smoky BBQ beans",tags:["Gousto"],kcal:490,protein:35,serves:2,
+  ing:[["porkmince",250],["cannellini",1],["sweetpot",1],["pepper",1],["redonion",1],["springonion",1],["tomatopaste",32],["bbq",1],["sfseason",1],["paprika",1],["stock",1],["oliveoil",1]],
+  method:["Roast diced sweet potato at 200°C for 25 min.","Mix pork mince with the seasoning; roll into meatballs and bake on baking paper for 15–18 min.","Soften sliced pepper and red onion; add smoked paprika, tomato purée, BBQ sauce, drained beans and a splash of stock; simmer 10 min.","Stir in the sweet potato, top with meatballs and sliced spring onion."]},
+ {id:"g_hoisin",name:"Sticky hoisin chicken sausage traybake (lighter)",tags:["Gousto"],kcal:510,protein:32,serves:2,
+  orig:{name:"One-tray sticky hoisin sausage traybake",kcal:776,protein:29,
+   ing:[["sausages",6],["potatoes",500],["pepper",1],["redonion",1],["springonion",1],["garlic",1],["hoisin",1],["mayo",1],["sriracha",1],["sesameoil",1],["sesameseeds",1],["oliveoil",1]],
+   method:["Chunk potatoes, pepper and red onion; toss with a little oil and roast at 200°C for 15 min.","Add the sausages; roast another 20–25 min.","Toss everything in hoisin, garlic and sesame oil; roast 5 more min.","Drizzle with sriracha mayo; top with sesame seeds and spring onion."]},
+  ing:[["chickensausages",6],["potatoes",500],["pepper",1],["redonion",1],["springonion",1],["garlic",1],["hoisin",1],["sriracha",1],["sesameoil",1],["sesameseeds",1],["oliveoil",1]],
+  method:["Chunk potatoes, pepper and red onion; toss with 1 tsp oil and roast at 200°C for 15 min.","Add the chicken sausages; roast another 20 min.","Toss in hoisin (about half what the card uses), garlic and just a few drops of sesame oil; roast 5 more min.","Skip the mayo: a small drizzle of sriracha, sesame seeds and spring onion."]}
+];
+
+/* ---------- Daily staples (for 1 person, per day) ---------- */
+const STAPLES=[
+ {id:"breakfast",name:"Breakfast smoothie + 2 eggs",desc:"2 bananas, 1 wheat biscuit, creatine · 2 boiled eggs",ing:[["bananas",2],["wheatbiscuit",1],["eggs",2],["creatine",1]],def:7},
+ {id:"lunchtuna",name:"Lunch – tuna",desc:"½ Ben's pouch, tuna, broccoli, cherry tomatoes",ing:[["tuna",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],def:4},
+ {id:"lunchchicken",name:"Lunch – chicken",desc:"½ Ben's pouch, cooked chicken, broccoli, cherry tomatoes",ing:[["cookedchicken",1],["bensrice",0.5],["broccoli",0.25],["cherrytom",0.25]],def:3},
+ {id:"snack",name:"Greek yoghurt snack",desc:"150g 0% Greek yoghurt",ing:[["yoghurt",150]],def:0},
+ {id:"volvic",name:"Volvic bottle",desc:"1 × 1.5L a day",ing:[["volvic",1]],def:7}
+];
+
+/* ---------- State ---------- */
+const KEY="rations-v1";
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+S=Object.assign({people:2,picks:{},ver:{},staples:{},ticks:{},custom:[],customCat:{},tab:"week",filter:"All"},S||{});
+STAPLES.forEach(s=>{if(S.staples[s.id]==null)S.staples[s.id]=s.def});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const cat=k=>CAT[k]||S.customCat[k]||[k,"Cupboard",""];
+const recipes=()=>BUILTIN.concat(S.custom);
+const byId=id=>recipes().find(r=>r.id===id);
+const V=r=>r&&r.orig&&S.ver[r.id]==="orig"?Object.assign({},r,r.orig):r;
+function verToggle(r){if(!r.orig)return"";const o=S.ver[r.id]==="orig";
+  return `<div class="seg"><button class="${o?"":"on"}" data-act="ver" data-id="${r.id}" data-v="lite">Tweaked</button><button class="${o?"on":""}" data-act="ver" data-id="${r.id}" data-v="orig">Original</button></div>`}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),1600)}
+
+/* ---------- Shopping maths ---------- */
+function buildList(){
+  const tot={};
+  const add=(k,q,src)=>{const o=tot[k]||(tot[k]={q:0,src:new Set()});o.q+=q;o.src.add(src)};
+  for(const [id,n] of Object.entries(S.picks)){
+    const r=V(byId(id)); if(!r||!n) continue;
+    const f=n*S.people/(r.serves||2);
+    r.ing.forEach(([k,q])=>add(k,q*f,r.name));
+  }
+  STAPLES.forEach(s=>{const d=S.staples[s.id]||0; if(d) s.ing.forEach(([k,q])=>add(k,q*d,s.name))});
+  return tot;
+}
+function fmtQty(k,q){
+  const [,,u,pack,plabel,pantry]=cat(k);
+  if(pantry) return {main:"",sub:""};
+  const r=x=>Math.round(x*10)/10;
+  if(u==="g"){
+    const main=q>=1000?r(q/1000)+"kg":Math.round(q)+"g";
+    return {main,sub:pack?`${Math.ceil(q/pack-0.01)} × ${plabel}`:""};
+  }
+  const n=Math.ceil(q-0.01);
+  const pl=w=>n>1?(/(ch|sh|x|o)$/.test(w)?w+"es":w+"s"):w;
+  const main=n+(u?" "+pl(u):"");
+  return {main,sub:pack?`${Math.ceil(q/pack-0.01)} × ${plabel}`:(n!==q?`(${r(q)} needed)`:"")};
+}
+
+/* ---------- Render ---------- */
+function header(){
+  const meals=Object.values(S.picks).reduce((a,b)=>a+b,0);
+  const tot=buildList(); let left=0;
+  for(const k in tot) if(!cat(k)[5] && !S.ticks[k]) left++;
+  $("#sum").textContent=`${meals} dinner${meals===1?"":"s"} picked · ${left} item${left===1?"":"s"} to buy`;
+}
+function render(){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
+  ({week:renderWeek,shop:renderShop,recipes:renderRecipes,edit:renderEdit})[S.tab]();
+  header(); save();
+}
+function stepper(kind,id,val){
+  return `<div class="step"><button data-act="${kind}-" data-id="${id}">−</button><span>${val}</span><button data-act="${kind}+" data-id="${id}">+</button></div>`;
+}
+function tagHtml(r){return (r.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("")+(r.custom?`<span class="tag c">Mine</span>`:"")}
+function renderWeek(){
+  const tags=["All","Greek","Gousto","Mine"];
+  let rs=recipes();
+  if(S.filter==="Greek"||S.filter==="Gousto") rs=rs.filter(r=>(r.tags||[]).includes(S.filter));
+  if(S.filter==="Mine") rs=rs.filter(r=>r.custom);
+  const picked=Object.values(S.picks).reduce((a,b)=>a+b,0);
+  let h=`<div class="card row"><div class="grow"><div class="meal t">People eating dinner</div><div class="small">Scales every dinner's ingredients</div></div>${stepper("ppl","x",S.people)}</div>`;
+  h+=`<h2>Dinners · ${picked} picked</h2><div class="filters">${tags.map(t=>`<button class="chip ${S.filter===t?"on":""}" data-act="filter" data-id="${t}">${t}</button>`).join("")}</div>`;
+  if(!rs.length) h+=`<div class="empty">No dishes here yet — add one in Recipes.</div>`;
+  rs.forEach(r0=>{const r=V(r0);const n=S.picks[r.id]||0;
+    h+=`<div class="card meal row ${n?"sel":""}"><div class="grow"><div class="t">${esc(r.name)}${tagHtml(r)}</div><div class="m">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein per portion</div>${verToggle(r0)}</div>${stepper("pick",r.id,n)}</div>`});
+  h+=`<h2>My daily food · days this week</h2>`;
+  STAPLES.forEach(s=>{h+=`<div class="card row"><div class="grow"><div class="meal t">${esc(s.name)}</div><div class="m small">${esc(s.desc)}</div></div>${stepper("st",s.id,S.staples[s.id]||0)}</div>`});
+  h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button><button class="btn d" data-act="clearpicks">Clear dinners</button></div>`;
+  $("#app").innerHTML=h;
+}
+function renderShop(){
+  const tot=buildList(); const keys=Object.keys(tot);
+  if(!keys.length){$("#app").innerHTML=`<div class="empty">Nothing picked yet.<br>Choose dinners on the Week tab.</div>`;return}
+  let h=`<div class="btns"><button class="btn p" data-act="share">Share / copy list</button><button class="btn" data-act="untick">Untick all</button></div>`;
+  AISLES.forEach(a=>{
+    const ks=keys.filter(k=>cat(k)[1]===a).sort((x,y)=>cat(x)[0].localeCompare(cat(y)[0]));
+    if(!ks.length) return;
+    h+=`<h2>${a}</h2><div class="card">`;
+    ks.forEach(k=>{const f=fmtQty(k,tot[k].q);const d=S.ticks[k];
+      h+=`<div class="item ${d?"done":""}" data-act="tick" data-id="${esc(k)}"><div class="box"></div><div class="grow"><div>${esc(cat(k)[0])}</div><div class="u">${esc([...tot[k].src].join(", "))}</div></div><div class="q">${f.main}<div class="u">${f.sub}</div></div></div>`});
+    h+=`</div>`;
+  });
+  $("#app").innerHTML=h;
+}
+function listText(){
+  const tot=buildList(); let t="🛒 Shopping list\n";
+  AISLES.forEach(a=>{const ks=Object.keys(tot).filter(k=>cat(k)[1]===a&&!S.ticks[k]); if(!ks.length)return;
+    t+=`\n${a.toUpperCase()}\n`; ks.forEach(k=>{const f=fmtQty(k,tot[k].q);t+=`• ${cat(k)[0]}${f.main?" — "+f.main:""}${f.sub&&f.sub[0]!=="("?" ("+f.sub+")":""}\n`})});
+  return t;
+}
+const openSet=new Set();
+document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.rid){d.open?openSet.add(d.dataset.rid):openSet.delete(d.dataset.rid)}},true);
+function renderRecipes(){
+  let h=`<div class="btns"><button class="btn p" data-act="new">+ Add my own dish</button></div>`;
+  recipes().forEach(r0=>{const r=V(r0);
+    h+=`<details class="card method" ${openSet.has(r.id)?"open":""} data-rid="${r.id}"><summary><div class="t" style="font-weight:600">${esc(r.name)}${tagHtml(r)}</div><div class="small">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein · serves ${r.serves||2}</div></summary>${verToggle(r0)}
+    <div class="ings">${r.ing.map(([k,q])=>{const c=cat(k);return c[5]?esc(c[0]):`${esc(c[0])} ${q}${c[2]==="g"?"g":" "+esc(c[2])}`}).join(" · ")}</div>
+    ${r.method&&r.method.length?`<ol>${r.method.map(m=>`<li>${esc(m)}</li>`).join("")}</ol>`:""}
+    ${r.custom?`<div class="btns"><button class="btn" data-act="edit" data-id="${r.id}">Edit</button><button class="btn d" data-act="del" data-id="${r.id}">Delete</button></div>`:`<div class="btns"><button class="btn" data-act="copy" data-id="${r.id}">Copy &amp; tweak</button></div>`}</details>`});
+  h+=`<h2>Backup</h2><div class="card"><div class="small">Your own dishes live only on this phone. Back them up now and then.</div><div class="btns"><button class="btn" data-act="export">Export backup</button><label class="btn" style="margin:0;color:var(--txt)">Import backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div></div>`;
+  $("#app").innerHTML=h;
+  $("#imp").onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);S.custom=d.custom||[];S.customCat=d.customCat||{};render();toast("Backup restored")}catch(_){toast("That file didn't work")}})};
+}
+
+/* ---------- Add / edit dish ---------- */
+let draft=null;
+function nameToKey(){const m={};for(const k in CAT)m[CAT[k][0].toLowerCase()]=k;for(const k in S.customCat)m[S.customCat[k][0].toLowerCase()]=k;return m}
+function startEdit(r,isCopy){
+  const ing=(r?r.ing:[]).map(([k,q])=>{const c=cat(k);return{name:c[0],qty:c[5]?"":q,unit:c[5]?"":c[2],aisle:c[1]}});
+  draft={id:r&&!isCopy?r.id:null,name:r?(isCopy?r.name+" (mine)":r.name):"",kcal:r?r.kcal:"",protein:r?r.protein:"",serves:r?r.serves||2:2,greek:r?(r.tags||[]).includes("Greek"):false,ing:ing.length?ing:[{name:"",qty:"",unit:"g",aisle:"Fruit & veg"}],method:r&&r.method?r.method.join("\n"):""};
+  S.tab="edit";render();window.scrollTo(0,0);
+}
+function renderEdit(){
+  const d=draft;
+  const allNames=Object.values(CAT).concat(Object.values(S.customCat)).map(c=>c[0]);
+  let h=`<h2>${d.id?"Edit dish":"New dish"}</h2><div class="card">
+  <label>Dish name</label><input id="e-name" value="${esc(d.name)}" placeholder="e.g. Chicken gyros">
+  <div class="grid2"><div><label>kcal per portion</label><input id="e-kcal" inputmode="numeric" value="${esc(d.kcal)}"></div><div><label>Protein (g) per portion</label><input id="e-prot" inputmode="numeric" value="${esc(d.protein)}"></div></div>
+  <div class="grid2"><div><label>Quantities below serve</label><input id="e-serves" inputmode="numeric" value="${esc(d.serves)}"></div><div><label>Greek?</label><select id="e-greek"><option value="0">No</option><option value="1" ${d.greek?"selected":""}>Yes</option></select></div></div>
+  <label>Ingredients (name · amount · unit)</label><datalist id="names">${allNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div id="e-ings">`;
+  d.ing.forEach((g,i)=>{h+=`<div class="ingrow" data-i="${i}"><input list="names" class="i-n" value="${esc(g.name)}" placeholder="Ingredient"><input class="i-q" inputmode="decimal" value="${esc(g.qty)}" placeholder="qty"><input class="i-u" value="${esc(g.unit)}" placeholder="unit"><button data-act="rmrow" data-id="${i}">✕</button></div>`});
+  h+=`</div><div class="small">Pick from the list where you can so items combine on the shopping list. Leave amount empty for cupboard stuff like spices. New items ask for an aisle below.</div>
+  <div class="btns"><button class="btn" data-act="addrow">+ Ingredient</button></div>
+  <label>Aisle for new (not in list) ingredients</label><select id="e-aisle">${AISLES.map(a=>`<option ${a==="Fruit & veg"?"selected":""}>${a}</option>`).join("")}</select>
+  <label>Method (one step per line)</label><textarea id="e-method" rows="5">${esc(d.method)}</textarea>
+  <div class="btns"><button class="btn p" data-act="savedish">Save dish</button><button class="btn" data-act="canceledit">Cancel</button></div></div>`;
+  $("#app").innerHTML=h;
+}
+function readDraft(){
+  const d=draft;
+  d.name=$("#e-name").value.trim();d.kcal=$("#e-kcal").value;d.protein=$("#e-prot").value;d.serves=$("#e-serves").value;d.greek=$("#e-greek").value==="1";d.method=$("#e-method").value;d.aisle=$("#e-aisle").value;
+  d.ing=[...document.querySelectorAll(".ingrow")].map(r=>({name:r.querySelector(".i-n").value.trim(),qty:r.querySelector(".i-q").value.trim(),unit:r.querySelector(".i-u").value.trim()}));
+}
+function saveDish(){
+  readDraft(); const d=draft;
+  if(!d.name){toast("Give it a name");return}
+  const m=nameToKey(); const ing=[];
+  d.ing.filter(g=>g.name).forEach(g=>{
+    let k=m[g.name.toLowerCase()];
+    const pantry=g.qty===""||isNaN(parseFloat(g.qty));
+    if(!k){k="c_"+g.name.toLowerCase().replace(/[^a-z0-9]+/g,"_");S.customCat[k]=[g.name,pantry?"Check you have":d.aisle,pantry?"":g.unit,0,"",pantry?1:0];m[g.name.toLowerCase()]=k}
+    ing.push([k,pantry?1:parseFloat(g.qty)]);
+  });
+  if(!ing.length){toast("Add at least one ingredient");return}
+  const r={id:d.id||"my_"+Date.now().toString(36),name:d.name,tags:d.greek?["Greek"]:[],kcal:parseInt(d.kcal)||0,protein:parseInt(d.protein)||0,serves:parseInt(d.serves)||2,ing,method:d.method.split("\n").map(s=>s.trim()).filter(Boolean),custom:true};
+  const i=S.custom.findIndex(x=>x.id===r.id); if(i>=0)S.custom[i]=r; else S.custom.push(r);
+  draft=null;S.tab="recipes";render();toast("Dish saved");
+}
+
+/* ---------- Events ---------- */
+document.addEventListener("click",e=>{
+  const nb=e.target.closest("nav button"); if(nb){S.tab=nb.dataset.tab;draft=null;render();window.scrollTo(0,0);return}
+  const el=e.target.closest("[data-act]"); if(!el) return;
+  const a=el.dataset.act,id=el.dataset.id;
+  switch(a){
+    case "pick+":S.picks[id]=(S.picks[id]||0)+1;break;
+    case "pick-":S.picks[id]=Math.max(0,(S.picks[id]||0)-1);if(!S.picks[id])delete S.picks[id];break;
+    case "st+":S.staples[id]=Math.min(7,(S.staples[id]||0)+1);break;
+    case "st-":S.staples[id]=Math.max(0,(S.staples[id]||0)-1);break;
+    case "ppl+":S.people=Math.min(8,S.people+1);break;
+    case "ppl-":S.people=Math.max(1,S.people-1);break;
+    case "filter":S.filter=id;break;
+    case "goshop":S.tab="shop";window.scrollTo(0,0);break;
+    case "clearpicks":if(!confirmish(el,"Tap again to clear"))return;S.picks={};S.ticks={};break;
+    case "tick":S.ticks[id]=!S.ticks[id];break;
+    case "untick":S.ticks={};break;
+    case "share":{const t=listText();if(navigator.share)navigator.share({title:"Shopping list",text:t}).catch(()=>{});else navigator.clipboard.writeText(t).then(()=>toast("Copied"),()=>toast("Couldn't copy"));return}
+    case "new":startEdit(null);return;
+    case "edit":startEdit(byId(id));return;
+    case "copy":startEdit(V(byId(id)),true);return;
+    case "ver":S.ver[id]=el.dataset.v;if(S.ver[id]==="lite")delete S.ver[id];break;
+    case "del":if(!confirmish(el,"Tap again to delete"))return;S.custom=S.custom.filter(r=>r.id!==id);delete S.picks[id];break;
+    case "addrow":readDraft();draft.ing.push({name:"",qty:"",unit:""});break;
+    case "rmrow":readDraft();draft.ing.splice(+id,1);break;
+    case "savedish":saveDish();return;
+    case "canceledit":draft=null;S.tab="recipes";break;
+    case "export":{const b=new Blob([JSON.stringify({custom:S.custom,customCat:S.customCat},null,1)],{type:"application/json"});const u=URL.createObjectURL(b);const l=document.createElement("a");l.href=u;l.download="rations-backup.json";l.click();setTimeout(()=>URL.revokeObjectURL(u),2000);return}
+    default:return;
+  }
+  render();
+});
+function confirmish(el,msg){if(el.dataset.armed){return true}el.dataset.armed=1;const o=el.textContent;el.textContent=msg;setTimeout(()=>{el.textContent=o;delete el.dataset.armed},2500);return false}
+
+if(S.tab==="edit")S.tab="recipes";
+render();
+if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
