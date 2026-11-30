@@ -87,8 +87,9 @@ details summary::-webkit-details-marker{display:none}
 <div class="upd" id="upd"><span>✨ Update available</span><button class="btn p" data-act="applyupdate">Update</button><button class="btn" data-act="laterupdate">Later</button></div>
 <script>
 "use strict";
-const APP_VERSION="1.5.1"; // bump together with VERSION in sw.js
+const APP_VERSION="1.6.0"; // bump together with VERSION in sw.js
 const CHANGELOG=[
+ ["1.6.0","British classics: lighter full English, bacon & egg muffin, jacket potato, ploughman's, coronation chicken, cottage pie, fish & chips, bangers & mash, chicken pie, Lancashire hotpot. Filter chips on every meal"],
  ["1.5.1","Removed smoked salmon breakfast"],
  ["1.5.0","Breakfast & lunch work like dinners (add, copy & tweak, delete); delete any dish (restore in App); 6 breakfasts, 7 lunches, 8 world dinners, mutton pepper fry"],
  ["1.4.0","Update checker: weekly automatic check, manual \"Check for updates\", update banner"],
@@ -317,7 +318,21 @@ Object.assign(CAT,{
  mustardseeds:["Mustard seeds","Check you have","",0,"",1],
  wholespices:["Whole spices: dried red chillies, cinnamon stick, coriander seeds, black peppercorns, fennel seeds, clove","Check you have","",0,"",1],
  longpepper:["Long pepper powder (or extra black pepper)","Check you have","",0,"",1],
- vegoil:["Vegetable oil","Check you have","",0,"",1]
+ vegoil:["Vegetable oil","Check you have","",0,"",1],
+ muffins:["Wholemeal English muffins","Bakery","muffin",6,"pack of 6"],
+ bacon:["Bacon medallions","Meat & fish","medallion",6,"pack"],
+ bakingpot:["Baking potatoes","Fruit & veg","potato"],
+ ham:["Lean ham slices","Meat & fish","g",120,"pack"],
+ apples:["Apples","Fruit & veg","apple"],
+ leeks:["Leeks","Fruit & veg","leek"],
+ cremefraiche:["Half-fat crème fraîche","Dairy & eggs","g",200,"tub"],
+ filo:["Filo pastry (chilled)","Dairy & eggs","sheet",7,"pack"],
+ worcester:["Worcestershire sauce","Check you have","",0,"",1],
+ currypowder:["Mild curry powder","Check you have","",0,"",1],
+ chutney:["Mango chutney","Check you have","",0,"",1],
+ branston:["Branston pickle","Check you have","",0,"",1],
+ ketchup:["Ketchup or brown sauce","Check you have","",0,"",1],
+ thyme:["Dried thyme","Check you have","",0,"",1]
 });
 BUILTIN.forEach(r=>{if(!r.meal)r.meal="dinner"});
 
@@ -411,6 +426,40 @@ BUILTIN.push(
   method:["Trim visible fat from the lamb, cut into 4cm pieces and marinate in grated ginger and garlic, turmeric, salt and 1 tsp coconut oil (2 hours if you can).","Toast the whole spices in a dry pan until fragrant, cool and grind. Use about 15g; jar the rest.","Fry mustard seeds, curry leaves and a couple of dried chillies in 1 tbsp coconut oil (instead of 60ml), then cook the red onions slowly until dark brown, adding a splash of water if they stick.","Add the rest of the ginger and garlic, chilli powder, turmeric, the ground masala and plenty of black pepper; cook to a paste, then add the tomatoes and cook down.","Add the lamb and 150–200ml water; simmer gently about 2 hours until tender.","Serve with cucumber-mint raita (Greek yoghurt) and a big salad instead of parathas. A small portion of rice adds about 180 kcal."]}
 );
 
+/* ---------- British (all meals) ---------- */
+BUILTIN.push(
+ {id:"b_fullenglish",meal:"breakfast",name:"Lighter full English (grilled)",tags:["British"],kcal:535,protein:46,serves:1,
+  ing:[["eggs",2],["bacon",3],["bakedbeans",0.5],["mushrooms",60],["cherrytom",0.25],["bread",1],["ketchup",1]],
+  method:["Grill the bacon medallions, halved tomatoes and mushrooms (no oil needed).","Poach the eggs and warm half a tin of reduced-sugar beans.","Serve with 1 slice of wholemeal toast. A good weekend one; it's a bigger breakfast, so go lighter at lunch."]},
+ {id:"b_muffin",meal:"breakfast",name:"Bacon & egg muffin",tags:["British"],kcal:290,protein:26,serves:1,
+  ing:[["muffins",1],["bacon",2],["eggs",1],["ketchup",1]],
+  method:["Grill 2 bacon medallions and toast a wholemeal English muffin.","Fry an egg in a non-stick pan with a few drops of oil (or poach it).","Stack it up with a little ketchup or brown sauce."]},
+ {id:"l_jacket",meal:"lunch",name:"Jacket potato with tuna & salad",tags:["British"],kcal:380,protein:36,serves:1,
+  ing:[["bakingpot",1],["tuna",1],["yoghurt",40],["salad",0.25],["cherrytom",0.25],["redonion",0.25]],
+  method:["Prick a medium baking potato and bake at 200°C for about 1 hour (no microwave). Bake a few at once and reheat in the oven.","Mix the tuna with 40g Greek yoghurt instead of mayo, plus a little chopped red onion and black pepper.","Serve with salad and tomatoes."]},
+ {id:"l_ploughmans",meal:"lunch",name:"Lighter ploughman's",tags:["British"],kcal:425,protein:31,serves:1,
+  ing:[["bread",1],["ham",60],["cheddar",30],["eggs",1],["apples",1],["salad",0.25],["cherrytom",0.25],["branston",1]],
+  method:["Hard-boil an egg (9 minutes).","Plate up 60g lean ham, 30g light cheddar, the egg, a sliced apple, salad and tomatoes.","1 slice of wholemeal bread and a spoon of pickle."]},
+ {id:"l_coronation",meal:"lunch",name:"Coronation chicken sandwich (yoghurt)",tags:["British"],kcal:400,protein:43,serves:1,
+  ing:[["cookedchicken",1],["yoghurt",40],["currypowder",1],["chutney",1],["bread",2],["salad",0.25]],
+  method:["Mix 40g Greek yoghurt with ½ tsp curry powder and 1 tsp mango chutney.","Stir in the chopped cooked chicken.","Make a sandwich with 2 slices of wholemeal bread and plenty of salad."]},
+ {id:"d_cottagepie",meal:"dinner",name:"Lean cottage pie & greens",tags:["British"],kcal:640,protein:60,serves:2,
+  ing:[["beefmince",500],["onion",1],["carrots",2],["mushrooms",150],["tomatopaste",30],["stock",1],["worcester",1],["thyme",1],["potatoes",500],["milk",50],["cheddar",30],["broccoli",1],["oliveoil",1]],
+  method:["Boil peeled, chunked potatoes 15–20 minutes; mash with 50ml milk and pepper.","Brown the 5% mince (no oil needed), add diced onion, carrot and mushrooms and cook 5 minutes.","Stir in tomato purée, a good splash of Worcestershire, thyme and 300ml stock; simmer 20 minutes until thick.","Tip into an oven dish, top with the mash and 30g grated cheddar; bake at 200°C for 20–25 minutes. Serve with broccoli."]},
+ {id:"d_fishchips",meal:"dinner",name:"Oven fish & chips with mushy peas",tags:["British"],kcal:490,protein:40,serves:2,
+  ing:[["fish",2],["panko",1],["eggs",1],["potatoes",500],["peas",200],["mint",0.5],["lemon",1],["oliveoil",1]],
+  method:["Cut potatoes into chunky chips (skin on), toss in 2 tsp oil and salt; roast at 220°C for 35–40 minutes, turning once.","Dip cod in beaten egg then panko; bake on a lined tray for the last 12–15 minutes.","Mushy peas: simmer frozen peas 4 minutes, drain and crush with mint, a squeeze of lemon and pepper.","Serve with lemon wedges (and a splash of vinegar on the chips)."]},
+ {id:"d_bangers",meal:"dinner",name:"Bangers & mash with onion gravy",tags:["British"],kcal:560,protein:40,serves:2,
+  ing:[["chickensausages",8],["potatoes",500],["milk",50],["onion",2],["gravy",1],["peas",150],["broccoli",0.5],["oliveoil",1]],
+  method:["Oven-cook the chicken sausages at 200°C for 20–25 minutes.","Boil and mash the potatoes with 50ml milk.","Slowly soften sliced onions in 1 tsp oil for 15 minutes until golden, then make up a little gravy into the pan.","Serve with peas and broccoli."]},
+ {id:"d_chickenpie",meal:"dinner",name:"Chicken, leek & mushroom filo pie",tags:["British"],kcal:655,protein:58,serves:2,
+  ing:[["chicken",400],["leeks",2],["mushrooms",250],["cremefraiche",100],["stock",1],["thyme",1],["filo",3],["newpot",300],["greenbeans",1],["oliveoil",1]],
+  method:["Brown diced chicken in 1 tsp oil; add sliced leeks and mushrooms and cook 5 minutes.","Add 150ml stock and thyme, simmer 5 minutes, then stir in 100g half-fat crème fraîche.","Tip into a pie dish, scrunch 3 sheets of filo on top, spray or brush very lightly with oil; bake at 200°C for 20 minutes until golden.","Serve with boiled new potatoes and green beans."]},
+ {id:"d_hotpot",meal:"dinner",name:"Lancashire hotpot (lean lamb)",tags:["British"],kcal:620,protein:48,serves:2,
+  ing:[["lambleg",400],["onion",2],["carrots",2],["potatoes",500],["stock",1],["worcester",1],["thyme",1],["oliveoil",1]],
+  method:["Trim and dice the lamb; brown in 1 tsp oil in a casserole.","Add sliced onions and carrots, thyme, a splash of Worcestershire and 400ml stock.","Layer thinly sliced potatoes over the top, cover and bake at 170°C for 1½ hours.","Uncover for the last 30 minutes to crisp the potatoes."]}
+);
+
 const DEFAULT_PICKS={b_smoothie:7,l_tuna:4,l_chicken:3,x_volvic:7};
 const DEFAULT_PEOPLE={breakfast:1,lunch:1,dinner:2,extras:1};
 
@@ -496,7 +545,8 @@ function renderWeek(){
   const m=S.sec, unit=m==="dinner"?"":(m==="extras"?"days":"days");
   let h=mealTabs("sec",m,true);
   h+=`<div class="card row"><div class="grow"><div class="meal t">People eating ${m==="extras"?"snacks":esc(MEALNAME[m].toLowerCase())}</div><div class="small">Scales the ${esc(MEALNAME[m].toLowerCase())} ingredients</div></div>${stepper("ppl",m,S.people[m])}</div>`;
-  const filters=m==="dinner"?["All","Greek","World","Gousto","Mine"]:["All","Mine"];
+  const tagset=[...new Set(recipes().filter(r=>r.meal===m).flatMap(r=>r.tags||[]))].sort();
+  const filters=["All",...tagset,...(recipes().some(r=>r.meal===m&&r.custom)?["Mine"]:[])];
   const f=filters.includes(S.filter)?S.filter:"All";
   h+=`<h2>${esc(MEALNAME[m])} · ${countMeal(m)} picked${m!=="dinner"?" (days this week)":""}</h2><div class="filters">${filters.map(t=>`<button class="chip ${f===t?"on":""}" data-act="filter" data-id="${t}">${t}</button>`).join("")}</div>`;
   const rs=dishesFor(m,f);
