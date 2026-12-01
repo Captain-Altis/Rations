@@ -68,6 +68,9 @@ details summary::-webkit-details-marker{display:none}
 .seg{display:inline-flex;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .seg button{background:var(--card2);color:var(--mut);border:0;padding:5px 10px;font-size:12px}
 .seg button.on{background:var(--acc);color:#1a1300;font-weight:700}
+.golink{cursor:pointer}
+.chev{color:var(--acc);font-weight:700}
+details.flash{outline:2px solid var(--acc);transition:outline .3s}
 .mtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .mtabs button{background:var(--card);border:1px solid var(--line);color:var(--mut);border-radius:10px;padding:8px 2px;font-size:18px;line-height:1.1}
 .mtabs button span{display:block;font-size:12px;margin-top:3px}
@@ -87,8 +90,9 @@ details summary::-webkit-details-marker{display:none}
 <div class="upd" id="upd"><span>✨ Update available</span><button class="btn p" data-act="applyupdate">Update</button><button class="btn" data-act="laterupdate">Later</button></div>
 <script>
 "use strict";
-const APP_VERSION="1.6.0"; // bump together with VERSION in sw.js
+const APP_VERSION="1.7.0"; // bump together with VERSION in sw.js
 const CHANGELOG=[
+ ["1.7.0","Tap a dish name on the Week tab to jump straight to its recipe"],
  ["1.6.0","British classics: lighter full English, bacon & egg muffin, jacket potato, ploughman's, coronation chicken, cottage pie, fish & chips, bangers & mash, chicken pie, Lancashire hotpot. Filter chips on every meal"],
  ["1.5.1","Removed smoked salmon breakfast"],
  ["1.5.0","Breakfast & lunch work like dinners (add, copy & tweak, delete); delete any dish (restore in App); 6 breakfasts, 7 lunches, 8 world dinners, mutton pepper fry"],
@@ -552,7 +556,7 @@ function renderWeek(){
   const rs=dishesFor(m,f);
   if(!rs.length) h+=`<div class="empty">Nothing here yet — add one in Recipes.</div>`;
   rs.forEach(r0=>{const r=V(r0);const n=S.picks[r.id]||0;
-    h+=`<div class="card meal row ${n?"sel":""}"><div class="grow"><div class="t">${esc(r.name)}${tagHtml(r)}</div><div class="m">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein per portion</div>${verToggle(r0)}</div>${stepper("pick",r.id,n)}</div>`});
+    h+=`<div class="card meal row ${n?"sel":""}"><div class="grow"><div class="golink" data-act="goto" data-id="${r.id}"><div class="t">${esc(r.name)}${tagHtml(r)} <span class="chev">›</span></div><div class="m">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein per portion · tap for recipe</div></div>${verToggle(r0)}</div>${stepper("pick",r.id,n)}</div>`});
   h+=`<div class="btns"><button class="btn d" data-act="clearmeal" data-id="${m}">Clear ${esc(MEALNAME[m].toLowerCase())}</button></div>`;
   h+=`<div class="btns"><button class="btn p" data-act="goshop">See shopping list →</button><button class="btn" data-act="reset">Reset to standard week</button></div>`;
   $("#app").innerHTML=h;
@@ -581,13 +585,13 @@ const openSet=new Set();
 document.addEventListener("toggle",e=>{const d=e.target;if(d.dataset&&d.dataset.rid){d.open?openSet.add(d.dataset.rid):openSet.delete(d.dataset.rid)}},true);
 function renderRecipes(){
   const m=S.rsec;
-  let h=mealTabs("rsec",m,false);
+  let h=(S.backToWeek?`<div class="btns" style="margin-top:0"><button class="btn" data-act="backweek">← Back to Week</button></div>`:"")+mealTabs("rsec",m,false);
   h+=`<div class="btns"><button class="btn p" data-act="new">+ Add my own ${esc(MEALNAME[m].toLowerCase())}</button></div>`;
   const rs=dishesFor(m,"All");
   if(!rs.length) h+=`<div class="empty">No dishes here.</div>`;
   rs.forEach(r0=>{const r=V(r0);
     h+=`<details class="card method" ${openSet.has(r.id)?"open":""} data-rid="${r.id}"><summary><div class="t" style="font-weight:600">${esc(r.name)}${tagHtml(r)}</div><div class="small">~${r.kcal||"?"} kcal · ${r.protein||"?"}g protein · serves ${r.serves||1}</div></summary>${verToggle(r0)}
-    <div class="ings">${r.ing.map(([k,q])=>{const c=cat(k);return c[5]?esc(c[0]):`${esc(c[0])} ${+q.toFixed(2)}${c[2]==="g"||c[2]==="ml"?c[2]:" "+esc(c[2])}`}).join(" · ")}</div>
+    <div class="ings">${r.ing.map(([k,q])=>{const c=cat(k);const n=+(+q).toFixed(2),u=c[2],pu=u&&n>1&&u!=="g"&&u!=="ml"?(/(ch|sh|x|o)$/.test(u)?u+"es":u+"s"):u;return c[5]?esc(c[0]):`${esc(c[0])} ${n}${u==="g"||u==="ml"?u:(u?" "+esc(pu):"")}`}).join(" · ")}</div>
     ${r.method&&r.method.length?`<ol>${r.method.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:""}
     <div class="btns">${r0.custom?`<button class="btn" data-act="edit" data-id="${r.id}">Edit</button>`:""}<button class="btn" data-act="copy" data-id="${r.id}">Copy &amp; tweak</button><button class="btn d" data-act="del" data-id="${r.id}">Delete</button></div></details>`});
   const nHidden=Object.keys(S.hidden).filter(k=>S.hidden[k]).length;
@@ -647,7 +651,7 @@ function saveDish(){
 
 /* ---------- Events ---------- */
 document.addEventListener("click",e=>{
-  const nb=e.target.closest("nav button"); if(nb){S.tab=nb.dataset.tab;draft=null;render();window.scrollTo(0,0);return}
+  const nb=e.target.closest("nav button"); if(nb){S.tab=nb.dataset.tab;S.backToWeek=0;draft=null;render();window.scrollTo(0,0);return}
   const el=e.target.closest("[data-act]"); if(!el) return;
   const a=el.dataset.act,id=el.dataset.id;
   switch(a){
@@ -657,6 +661,9 @@ document.addEventListener("click",e=>{
     case "ppl-":S.people[id]=Math.max(1,(S.people[id]||1)-1);break;
     case "sec":S.sec=id;S.filter="All";break;
     case "rsec":S.rsec=id;break;
+    case "backweek":S.tab="week";S.backToWeek=0;break;
+    case "goto":{const r=byId(id);if(!r)return;S.rsec=r.meal;S.tab="recipes";S.backToWeek=1;openSet.add(id);render();
+      const d=document.querySelector(`details[data-rid="${id}"]`);if(d){d.scrollIntoView({block:"start"});window.scrollBy(0,-70);d.classList.add("flash");setTimeout(()=>d.classList.remove("flash"),1200)}return}
     case "filter":S.filter=id;break;
     case "goshop":S.tab="shop";window.scrollTo(0,0);break;
     case "clearmeal":snap(MEALNAME[id]+" cleared");for(const k of Object.keys(S.picks)){const r=byId(k);if(!r||r.meal===id)delete S.picks[k]}S.ticks={};break;
