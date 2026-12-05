@@ -1,5 +1,5 @@
 // Bump VERSION (and APP_VERSION in index.html) whenever you change the app.
-const VERSION = "rations-1.8.0";
+const VERSION = "rations-1.8.1";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => {
   // cache:'reload' skips the browser's HTTP cache so we always get the new files
